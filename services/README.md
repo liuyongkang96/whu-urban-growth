@@ -37,6 +37,8 @@ curl "http://localhost:8081/geoserver/whu/wms?service=WMS&version=1.1.1&request=
 
 用 `services/examples/execute_mean.xml`、`execute_distance.xml`、`execute_rf.xml` 验证三种模型，用 `execute_empty.xml` 验证空框。对应 `expected_*.json` 来自同一个真实数据快照，可对照返回数值。接口错误时查看 `docker compose logs wps geoserver`。
 
+三个服务都启动后，在宿主机运行 `python services/check_live.py`：它检查 WPS 能力与过程描述、四种 Execute 响应及行合计、WFS 网格 ID 和 WMS PNG 图像。此检查必须对实际服务运行，不能用离线核验代替。
+
 ## 本地数值核验
 
 无需 Docker，可从仓库根目录运行：
@@ -50,7 +52,19 @@ python services/make_examples.py
 
 ## 性能测量
 
-JMeter 只对本机 WPS 测试。固定 `execute_rf.xml` 的 bbox 和模型，预热后分别以 1、5、10 并发运行，每组 100 次请求，记录样本数、中位耗时、P95 和错误率。不要把模型离线训练时间算作 WPS 在线耗时。不同并发使用独立结果文件，并在报告中写明机器配置和数据版本。
+JMeter 只对本机 WPS 测试。`services/wps_load.jmx` 固定 `execute_rf.xml` 的 bbox 和模型，同时断言 HTTP 200 和 JSON 中的 `count` 字段。先运行 `python services/check_live.py`，再在仓库根目录用 JMeter CLI 测量。各组先预热 5 次/线程，然后正式测量恰好 100 次；预热 CSV 不进入统计：
+
+```sh
+jmeter -n -t services/wps_load.jmx -Jthreads=1 -Jloops=5 -l results/warm_1.csv
+jmeter -n -t services/wps_load.jmx -Jthreads=1 -Jloops=100 -l results/wps_1.csv
+jmeter -n -t services/wps_load.jmx -Jthreads=5 -Jloops=5 -l results/warm_5.csv
+jmeter -n -t services/wps_load.jmx -Jthreads=5 -Jloops=20 -l results/wps_5.csv
+jmeter -n -t services/wps_load.jmx -Jthreads=10 -Jloops=5 -l results/warm_10.csv
+jmeter -n -t services/wps_load.jmx -Jthreads=10 -Jloops=10 -l results/wps_10.csv
+python services/summarize_load.py results/wps_1.csv results/wps_5.csv results/wps_10.csv
+```
+
+运行前创建 `results/` 目录。正式结果文件必须不存在；JMeter 会追加到已有文件。报告需记录 CPU、内存、Docker、JMeter 版本、数据提交号、样本数、中位耗时、P95 和错误率。不要把模型离线训练时间算作 WPS 在线耗时。
 
 ## 当前验证边界
 
