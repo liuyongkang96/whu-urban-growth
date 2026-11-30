@@ -10,6 +10,8 @@
 | WFS | `http://localhost:8081/geoserver/whu/wfs` | `whu:grid`，GeoJSON 包含 `grid_id` |
 | WPS 1.0.0 | `http://localhost:5000/wps` | `growth_summary`；POST Execute，`RawDataOutput=result` 为 `application/json` |
 
+扩展过程 `compare_models` 在同一 bbox 内一次比较 `mean`、`distance`、`rf`。输入为 `t=2010` 和 WGS84 `bbox`，输出包含选中网格数、三模型预测/观测总面积、总误差、MAE、RMSE、Top10 命中数及前十网格 ID。排序并列时按 `grid_id` 升序；空框的误差指标与命中数为 0。它返回观测值，因此前端应在用户点击“揭晓”之后才调用或显示。`services/examples/execute_compare.xml` 是完整请求样例，`expected_compare.json` 是相同输入在真实 CSV 上算出的响应样例。可直接用 `curl -X POST -H "Content-Type: application/xml" --data-binary @services/examples/execute_compare.xml http://localhost:5000/wps` 调用。
+
 WPS 输入：`t=2010`、`model=mean|distance|rf`、`bbox=west,south,east,north`（EPSG:4326，经度在前）。取**格心在框内**的完整网格，边界包含，按预测面积降序、同值按 `grid_id` 升序返回。总面积是所有返回行求和，单位 km²。空框返回零计数、零合计和空数组。错误年份、模型、反向或非有限坐标抛出 WPS 过程异常。
 
 `whu:settlement_year` 包含 2011–2015 年信息。D 的揭晓操作前必须在界面隐藏该图层；这个隐藏是演示流程约束，不是访问权限控制。

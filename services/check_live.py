@@ -29,7 +29,7 @@ def execute(name):
 
 def main():
     _, capabilities = get(WPS + "?service=WPS&version=1.0.0&request=GetCapabilities")
-    assert b"growth_summary" in capabilities
+    assert b"growth_summary" in capabilities and b"compare_models" in capabilities
     _, description = get(WPS + "?service=WPS&version=1.0.0&request=DescribeProcess&identifier=growth_summary")
     assert b"growth_summary" in description
     for name in ("mean", "distance", "rf", "empty"):
@@ -40,6 +40,10 @@ def main():
         assert abs(actual["pred_total_km2"] - sum(row["pred_km2"] for row in actual["rows"])) < 1e-9
         assert abs(actual["obs_total_km2"] - sum(row["obs_km2"] for row in actual["rows"])) < 1e-9
         print("WPS", name, actual["count"], "OK")
+    comparison = execute("compare")
+    expected_comparison = DATA.compare_models(2010, "114.10,30.35,114.60,30.75")
+    assert comparison == expected_comparison, "WPS compare_models differs from local calculation"
+    print("WPS compare_models", comparison["count"], "OK")
     wfs_query = urllib.parse.urlencode({"service": "WFS", "version": "2.0.0", "request": "GetFeature",
         "typeNames": "whu:grid", "outputFormat": "application/json", "count": "1"})
     _, body = get(GEO + "/wfs?" + wfs_query)

@@ -30,4 +30,8 @@ for model, bbox, name in [(m, near, m) for m in ("mean", "distance", "rf")] + [(
     (OUT / f"execute_{name}.xml").write_text(xml, encoding="utf-8")
     result = data.summarize(2010, model, bbox)
     (OUT / f"expected_{name}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+(OUT / "expected_compare.json").write_text(
+    json.dumps(data.compare_models(2010, "114.10,30.35,114.60,30.75"), ensure_ascii=False, indent=2),
+    encoding="utf-8",
+)
 print(f"Example cell: {grid_id}; bbox: {near}")
