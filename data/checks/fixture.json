@@ -1,0 +1,26 @@
+{
+  "mode": "fixture",
+  "passed": true,
+  "pixels_per_cell": 1600,
+  "pixel_area_km2": 0.000625,
+  "t": 2010,
+  "expected": {
+    "cover": 0.09375,
+    "growth5_km2": 0.01875,
+    "target_km2": 0.025
+  },
+  "actual": {
+    "cover": 0.09375,
+    "growth5_km2": 0.01875,
+    "target_km2": 0.025
+  },
+  "checks": [
+    "year endpoints",
+    "zero exclusion",
+    "eight neighbors",
+    "edge neighbors",
+    "pixel center distance",
+    "zero growth retention",
+    "future input invariance"
+  ]
+}

@@ -1,0 +1,32 @@
+# Build outputs
+
+*.elf
+*.map
+*.srec
+*.rpd
+*.sbd
+*.cref
+*.o
+*.d
+*.su
+*.exe
+
+# Local IDE/cache files
+/.metadata/
+/.cache/
+/.vscode/
+*.log
+*.tmp
+*.bak
+*.swp
+Thumbs.db
+desktop.ini
+
+
+
+
+# A: local Python environment and downloaded source
+**/.venv/
+**/__pycache__/
+/data/raw/
+*.part

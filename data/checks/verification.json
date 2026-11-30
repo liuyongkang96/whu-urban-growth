@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "mode": "real",
+  "grid_count": 2021,
+  "feature_rows": 8084,
+  "checks": [
+    "persisted output checksums",
+    "CSV contract and unique keys",
+    "GeoJSON bounds and ID alignment",
+    "raster CRS, pixel size and nodata",
+    "independent neighbor calculation for every row",
+    "brute-force nearest pixel center for 3 cells × 4 years"
+  ],
+  "qgis_manual_check": "pending_manual_check"
+}

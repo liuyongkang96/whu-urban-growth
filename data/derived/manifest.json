@@ -1,0 +1,136 @@
+{
+  "mode": "real",
+  "created_utc": "2026-11-30T09:45:47.711728+00:00",
+  "source_url": "https://download.geoservice.dlr.de/WSF_EVO/files/WSFevolution_v1_114_30/WSFevolution_v1_114_30.tif",
+  "product_url": "https://download.geoservice.dlr.de/WSF_EVO/",
+  "attribution": "DLR, WSF Evolution, CC BY 4.0",
+  "source": {
+    "crs": "EPSG:4326",
+    "bounds": [
+      113.98974168472162,
+      29.989896434216583,
+      116.01014259023484,
+      32.01002784514456
+    ],
+    "resolution": [
+      0.00026949458523585647,
+      0.00026949458523585647
+    ],
+    "shape": [
+      7496,
+      7497
+    ],
+    "nodata": null,
+    "blocks_read": 225,
+    "histogram": {
+      "0": 51624473,
+      "1985": 1364648,
+      "1986": 73753,
+      "1987": 52472,
+      "1988": 57268,
+      "1989": 71192,
+      "1990": 80499,
+      "1991": 70989,
+      "1992": 64184,
+      "1993": 57322,
+      "1994": 65080,
+      "1995": 74689,
+      "1996": 73751,
+      "1997": 62153,
+      "1998": 47452,
+      "1999": 65589,
+      "2000": 119969,
+      "2001": 87739,
+      "2002": 77781,
+      "2003": 92784,
+      "2004": 139718,
+      "2005": 149531,
+      "2006": 121801,
+      "2007": 130217,
+      "2008": 192126,
+      "2009": 151923,
+      "2010": 221113,
+      "2011": 185660,
+      "2012": 171002,
+      "2013": 242962,
+      "2014": 86384,
+      "2015": 121288
+    },
+    "sha256": "49f7521f4614314666a4c728b3f2dd228a12514ced4b36d6f49a66b4ab4ec0b0",
+    "bytes": 7767519,
+    "full_read_passed": true
+  },
+  "sample_name": "武汉中心城区样区",
+  "sample_bbox_wgs84": [
+    114.1,
+    30.35,
+    114.6,
+    30.75
+  ],
+  "coordinate_order": "longitude,latitude",
+  "crs": "EPSG:6933",
+  "nodata": 0,
+  "raster_bounds_6933": [
+    11004000,
+    3692000,
+    11063000,
+    3747000
+  ],
+  "raster_shape": [
+    2200,
+    2360
+  ],
+  "pixel_size_m": 25,
+  "pixel_area_km2": 0.000625,
+  "resampling": "nearest",
+  "halo_m": 5000,
+  "distance_halo_proof_passed": true,
+  "grid_id_rule": "floor(x/1000)_floor(y/1000), x east, y north in EPSG:6933",
+  "grid_size_m": 1000,
+  "grid_count": 2021,
+  "feature_rows": 8084,
+  "cutoff_years": [
+    1995,
+    2000,
+    2005,
+    2010
+  ],
+  "sampling_seed": 42,
+  "neighbor_scope": "retained grid cells only, 8-neighborhood, exclude self",
+  "distance_scope": "projected raster including halo; nearest center proven inside halo",
+  "validation": {
+    "automatic": "passed",
+    "qgis_three_cells": "pending_manual_check"
+  },
+  "environment": {
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "rasterio": "1.5.2",
+      "shapely": "2.2.0",
+      "pyproj": "3.8.0"
+    },
+    "gdal": "3.12.2",
+    "proj": "9.8.1"
+  },
+  "git_head_at_run": "42953dd13acb5b55603e745d48480ee3b25fb37f",
+  "code_sha256": "120713262569160b42a5f8db78383d1d343bbf8c14dbe2b28c0e1c6bf29392ab",
+  "command": "python data/scripts/pipeline.py build --halo-m 5000",
+  "download_command": "curl.exe --fail --location --retry 3 --output data/raw/WSFevolution_v1_114_30.tif https://download.geoservice.dlr.de/WSF_EVO/files/WSFevolution_v1_114_30/WSFevolution_v1_114_30.tif",
+  "outputs": {
+    "year.tif": {
+      "sha256": "c4e24f03411cde10f2d28d00bfa15641cb67b177febe2b40d8619469c35a49c8",
+      "bytes": 1021136
+    },
+    "grid.geojson": {
+      "sha256": "4f3aede4ec77fcb94ed479bfed181e00eee78d17cbaba7ffd48719bf8962bb28",
+      "bytes": 1463732
+    },
+    "features.csv": {
+      "sha256": "08d2add041a6d67ec4a688500a1a120e9aefec520c6ba414e577d2ac1a789afe",
+      "bytes": 592194
+    }
+  }
+}
