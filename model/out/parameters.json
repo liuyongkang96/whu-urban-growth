@@ -1,0 +1,52 @@
+{
+  "input": "features.csv",
+  "input_sha256": "08d2add041a6d67ec4a688500a1a120e9aefec520c6ba414e577d2ac1a789afe",
+  "sklearn": "1.7.0",
+  "numpy": "2.5.4",
+  "samples_by_year": {
+    "1995": 2021,
+    "2000": 2021,
+    "2005": 2021,
+    "2010": 2021
+  },
+  "train_years": [
+    1995,
+    2000
+  ],
+  "validation_year": 2005,
+  "test_year": 2010,
+  "distance_quantile_edges_m": [
+    17.67766952966369,
+    95.19716382329885,
+    212.86732957408,
+    439.1042017562574,
+    2143.3764251759417
+  ],
+  "seed": 42,
+  "n_estimators": 200,
+  "rf": {
+    "features": [
+      "cover",
+      "growth5_km2",
+      "neighbor_cover",
+      "dist_m"
+    ],
+    "min_samples_leaf": 20,
+    "validation_mae_km2": {
+      "5": 0.05333127361382238,
+      "20": 0.0524475624685306
+    }
+  },
+  "rf_no_neighbor": {
+    "features": [
+      "cover",
+      "growth5_km2",
+      "dist_m"
+    ],
+    "min_samples_leaf": 20,
+    "validation_mae_km2": {
+      "5": 0.05296378342112481,
+      "20": 0.05262681678036003
+    }
+  }
+}
