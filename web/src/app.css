@@ -1,0 +1,33 @@
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{font-family:"Microsoft YaHei",system-ui,sans-serif;color:#21392f;background:#f5f6f2;font-synthesis:none;font-size:16px}
+body{margin:0}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button,select,input:not([type=range]){border:1px solid #cbd3ca;border-radius:6px;background:white;padding:8px 13px}
+button:hover,select:hover{border-color:#5c7b69}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ba6d31}button:disabled{cursor:wait;opacity:.56}
+header{height:65px;display:flex;align-items:center;justify-content:space-between;padding:0 3vw;background:#fff;border-bottom:1px solid #dce2d9}
+.brand,.heading>div,.segments,nav,.sectiontitle,.filters,.dialogtitle,.dialoglinks{display:flex;align-items:center;gap:12px}.brand{font-weight:700;font-size:21px}.brand i{font:30px/38px Arial;text-align:center;width:38px;color:white;background:#24513d;border-radius:7px}.brand span{font-size:16px;font-weight:500;border-left:1px solid #c4cfc4;padding-left:14px}.heading,.sectiontitle,.dialogtitle,footer{display:flex;align-items:center;justify-content:space-between}
+main{max-width:2000px;margin:auto;padding:0 2.6vw}.heading{padding:20px 0}.heading>div{gap:16px}.heading h1{font-size:clamp(24px,2vw,32px);margin:0;letter-spacing:.01em}.heading span{color:#57685d;font-variant-numeric:tabular-nums}.segments{border:1px solid #cbd3ca;border-radius:8px;padding:3px;background:#e8ede7}.heading .segments{gap:1px}.segments button{background:transparent;border:0}.segments button[aria-pressed=true],.solid,#box[aria-pressed=true]{background:#244d3a;color:#fff}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,25vw,420px);height:calc(100dvh - 185px);min-height:470px;border:1px solid #c6cec5;background:white;border-radius:10px;overflow:hidden}
+.atlas,.mapcell{position:relative;min-width:0;min-height:0}.atlas{background:#e5e9df}.map,#maps,.mapcell{height:100%}#maps{display:grid}#maps.paired{grid-template-columns:1fr 1fr}.paired .mapcell+.mapcell{border-left:2px solid #fff}.map{background-color:#e4e9e0;cursor:grab}.map.drawing{cursor:crosshair}.maptag,.maptools,.zoom{position:absolute;z-index:1;background:white;border:1px solid #c6d0c5;border-radius:6px}.maptag{pointer-events:none;top:14px;left:14px;padding:6px 10px;font-size:15px}.maptag i{display:inline-block;background:#bd5828;height:11px;width:11px;margin-right:7px}.maptag.actual i{background:#226c57}
+.maptools{bottom:18px;left:15px;display:flex;gap:2px;padding:3px}.maptools button,.zoom button{border:0}.zoom{bottom:18px;right:15px;display:grid}.zoom button{font-size:22px;padding:3px 11px}.ol-dragbox{border:2px solid #23604a;background:#27674620}
+aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid #cbd4c8;padding:20px 16px 10px}.sectiontitle h2,dialog h2{font-size:21px;margin:0}.sectiontitle button{font-size:14px}.filters{margin:14px 0;justify-content:space-between;font-size:14px}.filters select{padding:5px}.stats{display:flex;gap:26px;background:#eef3ec;border-radius:5px;padding:11px 14px;margin-bottom:12px}.stats span{display:block;color:#4a6152;font-size:14px}.stats b{font:600 27px/1.5 "Segoe UI",sans-serif}.tablebox{min-height:0;overflow:auto;flex:1}table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:white;color:#607366;text-align:left;font-size:14px;font-weight:500;padding:6px}td{padding:9px 6px;border-bottom:1px solid #e2e7df;font-size:16px}td:first-child{color:#9a4b25;font-weight:600}th:last-child,td:last-child{text-align:right}tr[aria-selected=true] td{background:#e3eee5}tbody tr{cursor:pointer}tbody tr:hover{background:#f0f4ef}
+#selected{border-top:2px solid #708974;margin-top:6px;color:#33503b;padding:10px 2px;font-size:15px;line-height:1.6}footer{font-size:13px;color:#5c695d;padding:9px 0}#empty{color:#596a5c;font-size:16px}
+dialog{border:1px solid #b9c7ba;border-radius:10px;padding:24px;color:inherit;width:min(440px,94vw);max-height:86vh}dialog::backdrop{background:#15231e55}.dialogtitle{margin-bottom:18px}dialog label{display:grid;gap:7px;margin:12px 0}dialog input:not([type=range]),dialog select{width:100%}dialog h3{font-size:18px;margin:20px 0 10px}dialog p:empty{display:none}dialog a{color:#215c41}.dialoglinks{margin:18px 0;flex-wrap:wrap}.layerrow{display:grid;gap:6px;grid-template-columns:1fr auto;border-top:1px solid #cbd3ca;padding:8px 0;align-items:center}.layerrow span{overflow-wrap:anywhere}.layerrow input{width:100%}.layerrow button{grid-row:span 2}hr{border:0;border-top:1px solid #d5ded5}#error{color:#903e26}
+@media(max-width:850px){.layout{height:auto;grid-template-columns:1fr}.atlas{height:62vh;min-height:340px}aside{border-left:0;border-top:1px solid #cbd4c8;max-height:600px}.heading{flex-wrap:wrap;gap:10px}.brand span{display:none}}
+@media(max-width:540px){header{padding:0 12px}main{padding:0 8px}nav{gap:4px}.heading>div{gap:8px}.heading span{font-size:14px}#maps.paired{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.maptag{top:5px;left:5px}.maptools,.zoom{bottom:5px}}
+.stats{justify-content:space-between;gap:8px}.stats b{font-size:clamp(20px,1.7vw,27px)}
+.heading .forecast-context{flex-wrap:wrap;gap:8px 24px;min-width:0}.forecast-context>div{display:flex;align-items:baseline;gap:8px}.forecast-context h1{overflow-wrap:anywhere}.forecast-context strong{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Recording layout: keep the geographic comparison prominent at desktop widths. */
+@media(min-width:851px){
+  main{padding:0 20px;max-width:none}
+  header{height:53px;padding:0 22px}.heading{padding:13px 2px}
+  .layout{height:calc(100dvh - 149px);grid-template-columns:minmax(0,1fr) clamp(295px,24vw,382px)}
+}
+:root{background:#f7f8f6}
+.brand i{background:transparent;color:#26533e;font-size:35px}
+.stats{background:transparent;border-block:1px solid #d0d9d0;border-radius:0;padding:9px 3px;gap:12px}
+.stats b{font-variant-numeric:tabular-nums;color:#183e2d}
+td:nth-child(2){font-family:Consolas,monospace;white-space:nowrap}
+tbody tr[aria-selected=true] td{background:#e2eee5;font-weight:650}
+tbody tr[aria-selected=true] td:first-child{box-shadow:inset 4px 0 #226044;padding-left:10px}
+tbody tr:focus-visible{outline:3px solid #175944;outline-offset:-3px}
+#selected{background:#edf3ee;border-top:0;border-left:4px solid #30724e;padding:10px;margin-top:8px}
+@media(pointer:coarse){.maptools button,.zoom button,.segments button,nav button,.filters select,td{min-height:44px}.tablebox td{height:44px}}

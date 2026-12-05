@@ -1,0 +1,8 @@
+{
+  "t": 2010,
+  "model": "rf",
+  "count": 0,
+  "pred_total_km2": 0,
+  "obs_total_km2": 0,
+  "rows": []
+}

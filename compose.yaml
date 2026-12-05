@@ -1,0 +1,24 @@
+services:
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.28.6
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - geoserver_data:/opt/geoserver_data
+    environment:
+      JAVA_OPTS: "-Xms512m -Xmx2g"
+  wps:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./data/derived:/app/data/derived:ro
+      - ./model/out:/app/model/out:ro
+      - ./services/settlement_year.sld:/app/services/settlement_year.sld:ro
+    environment:
+      GRID_PATH: /app/data/derived/grid.geojson
+      PREDICTIONS_PATH: /app/model/out/predictions.csv
+volumes:
+  geoserver_data:

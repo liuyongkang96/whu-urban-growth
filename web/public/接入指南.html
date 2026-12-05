@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>城市扩张工作台 · 数据接入指南</title><style>body{font:17px/1.8 system-ui,"Microsoft YaHei",sans-serif;color:#253c30;max-width:900px;margin:32px auto;padding:0 24px}h1,h2{line-height:1.35}h2{margin-top:2em;border-bottom:1px solid #c8d1c9;padding-bottom:.4em}table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #d1d9d1;padding:8px}code,pre{background:#eff3ec}pre{padding:14px;overflow:auto}a{color:#216144}</style>
+<h1>数据接入与区域预测</h1><p><a href="./">返回地图</a></p>
+<h2>1　先跑通一次</h2><ol><li>进入“数据接入”，选中电脑上准备好的黄石区域预测示例 ZIP，点击“运行预测”。系统从逐年数据重新训练并排序，不读取现成排名。完成后窗口关闭，主地图会从武汉切换到黄石城区及周边样区，预测期切换为 2009–2013 年。</li><li>选“观测对照”，保持“前 10”。左图显示预测前十，右图显示实测前十；点击列表第一行，两图会定位到同一个网格。黄石样例有 224 个完整网格，预测与实际前十重合 4 格；第一行 11094_3675 的观测排名为 2，新增面积约 0.598 km²。</li><li>点击左图下方“框选”，按住左键拖出矩形。表格只保留格心落在框内、且符合全区排名阈值的网格。“观测顺序”改为显示实际前 N 格。导出 CSV 对应当前列表；预测模式导出不含事后观测。点“全域”恢复范围。</li></ol>
+<p>黄石示例从 DLR WSF Evolution 的 114°E、30°N 图幅独立裁取，窗口为 114.95–115.13°E、30.11–30.24°N，并非行政区边界。25 m 等面积重采样后逐年统计四象限真实新增像元。此示例未提供逐格光谱，五个光谱字段留空；算法使用黄石本地的增长、空间分布和邻域特征重新训练。数据包只含输入数据。武汉仍可用“载入武汉示例结果”恢复。</p><h2 id="layers">2　叠加已有规划图层</h2><p>选择<strong>图层 → 本地 GeoJSON</strong>，打开带地理坐标的 .geojson 或 .json。点、线、面均可，坐标顺序为经度、纬度，坐标系 WGS84。可载入行政区边界、道路、管网或开发边界。图层添加后在两图同步显示；拖动不透明度可看下面的热点。</p>
+<p>如果数据已发布到 GeoServer，选择<strong>图层 → WMS 地图服务</strong>。填服务根地址与可请求的图层名称。课堂电脑的示例为 <code>http://127.0.0.1:8081/geoserver/wms</code> 和 <code>whu:settlement_year</code>，需要已启动项目的 GeoServer。其他服务器在 WMS GetCapabilities 中查找 Layer 的 Name，保留工作区前缀。</p>
+<p>点击“添加 WMS”。系统先按当前视野请求一张 PNG，再把图层接入两张地图。服务须支持 WMS 1.1.1、EPSG:3857 和 image/png。如果图层添加后为空，核对数据是否位于当前地区；检查服务是否需要登录，在 HTTPS 部署时使用 HTTPS 图层服务。外部图层用于空间对照。让新地区参与模型计算请按下节准备年度数据。</p>
+<h2>3　准备一个新地区的数据包</h2>
+<p>以样例 ZIP 为模板，解压后改三份文件。压缩时直接选中这三个文件，ZIP 根目录不套文件夹。支持 120–5,000 个完整 1 km 网格、32 MB 以内的 ZIP。</p>
+<table><tr><th>文件</th><th>填写内容</th></tr><tr><td>region.json</td><td>地区名称、统计首年、预测截止年、是否具备完整后五年观测。</td></tr><tr><td>grid.geojson</td><td>WGS84 的 Polygon/MultiPolygon FeatureCollection。每个要素的 properties.grid_id 必须唯一。</td></tr><tr><td>annual.csv</td><td>每格每年一行。用同一编号连接地图。含 4 个象限的新增像元数，以及 5 个逐年光谱指标。</td></tr></table>
+<pre>{"name":"黄石城区及周边样区","start_year":1985,"cutoff_year":2008,"has_observations":true}</pre>
+<p>cutoff_year 是预测起点，预测期是次年起的五年。例中预测 2009–2013 年。若要以 2020 年底预测 2021–2025，可填 2020，选择有完整数据的起始年。首年至截止年至少间隔十年，最多五十年；更长历史可提供更多训练窗口。历史验证填 true 并提供截止后连续五年，实际预测填 false，文件只提供到截止年。后者只显示预测名单。</p>
+<h3>网格几何与编码</h3><p>在米制等面积投影中按整数公里线划格，保留完整的 1 km × 1 km 网格。用左下角投影坐标的 X、Y 分别除以 1,000，列号和行号以“_”连接（例如 11045_3707）。再把网格转成 WGS84 导出 GeoJSON，保留原编号。模型用列号与行号计算邻域距离，因此不要用任意流水号。每格三公里内要有另一格。</p>
+<h3>年度统计与遥感特征</h3><pre>grid_id,year,nw,ne,sw,se,ndvi,ndbi,mndwi,bare_frac,water_frac</pre><ol>
+<li>将首次识别为聚居地的年份栅格对齐到同一个等面积 25 m 网格，年份数据使用最近邻重采样。按 1 km 格裁出 40 × 40 个像元，再切成西北、东北、西南、东南四块 20 × 20 像元。</li>
+<li>对每个年份，分别统计四块内<strong>当年首次识别</strong>的像元数，填 nw、ne、sw、se。每个象限的累计计数不能超过 400，一个像元只计一次。起始年以前已建成的像元可并入首年的初始存量，此后逐年只记新增。零新增也保留整行。</li>
+<li>对云和阴影掩膜后的年度光学影像，以同一网格统计 NDVI（近红外与红光）、NDBI（短波红外与近红外）、MNDWI（绿光与短波红外）的归一化差值均值，范围 −1 到 1。再填裸地与水面的面积比例（0 到 1）。同一区域跨年要采用一致的波段、掩膜和分类口径；优先沿用样例特征缓存的生成口径。</li>
+<li>整格整年光学数据缺失时，五个光谱字段全部留空；模型保留缺测标记。增长计数、年份和编号必须完整。首五年用于构造回顾特征，截止年之后的数据只需填写四项计数，光谱留空。</li></ol>
+<h2>4　模型计算和结果判读</h2><p>系统按本地数据重建增长、邻域、格内分布和光谱特征。每年从本格和邻域信号合并初筛 120 格，用截至预测起点已知五年结果的历史批次训练梯度提升排序模型，候选内按 80% 模型排序与 20% 初筛优先级综合重排。输入提供后五年观测时，以实测新增面积计算实际名次；观测相同按 grid_id 打破并列。选区内“两榜重合”只统计同时进入全区两榜且格心位于选区的网格。</p>
+<p>武汉 2011–2015 年是已参与候选规模比较的历史案例。新地区先选一个最近的、后五年观测已经齐全的截止年做验证，再做实际预测。可同时查看前 10、前 50、前 100 的两榜重合和单格面积。换地区不能沿用武汉的命中率。120 格恰好等于全区大小时初筛会保留全部网格。</p>
+<h2>5　从其他程序调用</h2><p>启动工作台后，将 ZIP 文件作为请求体发送至本机接口；Content-Type 为 application/zip。Windows PowerShell 示例：</p><pre>curl.exe -f -X POST http://127.0.0.1:5186/api/forecast -H "Content-Type: application/zip" --data-binary "@region.zip" -o result.json</pre><p>成功返回 JSON：name、cutoff、grid（GeoJSON）和 rows。每行含 id、pred（预测名次）、candidate（初筛名次）、actual（实际名次）、obs（实际新增 km²）。无未来观测时后两项为 null。错误响应包含 error。一个请求计算一个地区，再次接入会替换当前工作区；需要保留名单请先导出。</p>
+<h2>6　启动与录屏</h2><p>本机入口 <code>http://127.0.0.1:5186/</code>。移到其他电脑时解压项目包，在项目目录按 README 启动，内置武汉数据无需下载。录屏可依次展示“前 10 → 观测对照 → 点选网格 → 框选 → 导出 CSV”，再打开“数据接入”展示地区数据包。Windows 可用截图工具只录网页区域。</p></html>
+
+
+

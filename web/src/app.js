@@ -1,0 +1,165 @@
+import 'ol/ol.css';
+import './app.css';
+import Map from 'ol/Map.js';
+import View from 'ol/View.js';
+import Feature from 'ol/Feature.js';
+import GeoJSON from 'ol/format/GeoJSON.js';
+import {fromExtent} from 'ol/geom/Polygon.js';
+import {getCenter,containsCoordinate,containsExtent} from 'ol/extent.js';
+import DragBox from 'ol/interaction/DragBox.js';
+import ImageLayer from 'ol/layer/Image.js';
+import VectorLayer from 'ol/layer/Vector.js';
+import VectorSource from 'ol/source/Vector.js';
+import ImageStatic from 'ol/source/ImageStatic.js';
+import {Fill,Stroke,Style} from 'ol/style.js';
+import {transformExtent} from 'ol/proj.js';
+import basemaps from './basemaps.json';
+import {setupLayers} from './layers.js';
+
+const $=id=>document.getElementById(id);
+const source=new VectorSource(), selection=new VectorSource();
+const worldView=new View({center:[0,0],zoom:10,minZoom:3,maxZoom:19,enableRotation:false});
+const projection={dataProjection:'EPSG:4326',featureProjection:'EPSG:3857'};
+const format=new GeoJSON(), indexed=new globalThis.Map();
+const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new Stroke({color:border,width})});
+const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
+let data, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], count=10;
+function makePanel(id,observed){
+  const bottom=new ImageLayer();
+  const mesh=new VectorLayer({source,visible:false,style:style('#dfe7db70','#bcc9be',0.55)});
+  const marks=new VectorLayer({source,style:f=>{
+    const row=indexed.get(f.get('grid_id'));
+    if(!row||box&&!containsCoordinate(box,row.center))return;
+    if(selected===row.id)return styles.selected;
+    const rank=observed?row.actual:row.pred;
+    if(rank!==null&&rank<=count)return observed?styles.actual:styles.pred;
+  }});
+  const map=new Map({target:id,view:worldView,layers:[bottom,mesh,new VectorLayer({source:selection,style:styles.box}),marks],controls:[]});
+  map.on('singleclick',event=>{
+    const feature=map.forEachFeatureAtPixel(event.pixel,f=>f,{layerFilter:l=>l===marks});
+    if(feature)select(feature.get('grid_id'),false);
+  });
+  return {map,bottom,mesh,marks};
+}
+const left=makePanel('map',false),right=makePanel('compare',true),panels=[left,right];
+const resetOverlays=setupLayers(panels);
+showMesh.onchange=()=>panels.forEach(p=>p.mesh.setVisible(showMesh.checked));
+const drag=new DragBox({condition:e=>drawing&&e.originalEvent.button===0});
+left.map.addInteraction(drag);
+function arm(value){drawing=value;$('box').setAttribute('aria-pressed',value);$('map').classList.toggle('drawing',value);}
+drag.on('boxend',()=>{
+  box=drag.getGeometry().getExtent().slice();selected=null;arm(false);selection.clear();selection.addFeature(new Feature(fromExtent(box)));render();
+});
+function clearBox(){box=null;selection.clear();arm(false);selected=null;render();}
+function select(id,pan){
+  selected=id;
+  if(pan)worldView.animate({center:indexed.get(id).center,duration:230});
+  render();
+}
+function fit(){
+  const extent=source.getExtent();
+  if(indexed.size)worldView.fit(extent,{size:left.map.getSize(),padding:[42,28,42,28],maxZoom:15});
+}
+function setCompare(on){
+  reveal=on;$('right').hidden=!on;$('maps').classList.toggle('paired',on);
+  $('prediction').setAttribute('aria-pressed',!on);$('comparison').setAttribute('aria-pressed',on);
+  $('sort').hidden=!on;if(!on)$('sort').value='pred';
+  panels.forEach(p=>p.map.updateSize());
+  render();if(!selected&&!box)fit();
+}
+function cell(tr,text){tr.insertCell().textContent=text;}
+function render(){
+  if(!data)return;
+  count=Number($('limit').value);
+  const sort=$('sort').value;
+  inRange=[...indexed.values()].filter(r=>!box||containsCoordinate(box,r.center));
+  shown=inRange.filter(r=>r[sort]<=count).sort((a,b)=>a[sort]-b[sort]);
+  const predicted=inRange.filter(r=>r.pred<=count);
+  $('scopeLabel').textContent=box?'选区网格':'全区网格';
+  $('count').textContent=inRange.length.toLocaleString('en-US');
+  $('statLabel').textContent=reveal?'两榜重合':'预测热点';
+  $('stat').textContent=reveal?predicted.filter(r=>r.actual<=count).length:predicted.length;
+  $('clear').hidden=!box;$('lasthead').textContent=reveal?'观测':'初筛';
+  $('rows').replaceChildren(...shown.map(r=>{
+    const tr=document.createElement('tr');tr.tabIndex=0;tr.setAttribute('aria-selected',r.id===selected);
+    cell(tr,r.pred);cell(tr,r.id);cell(tr,reveal?r.actual:r.candidate);
+    tr.dataset.id=r.id;
+    tr.onclick=()=>select(r.id,true);
+    tr.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){
+        e.preventDefault();select(r.id,true);
+        document.querySelector('#rows tr[aria-selected="true"]')?.focus({preventScroll:true});
+      }else if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+        e.preventDefault();
+        const dest={ArrowUp:tr.previousElementSibling,ArrowDown:tr.nextElementSibling,Home:tr.parentElement.firstElementChild,End:tr.parentElement.lastElementChild}[e.key];
+        dest?.focus();
+      }
+    };return tr;
+  }));
+  $('empty').hidden=shown.length>0;
+  observedSum.hidden=!reveal;
+  if(reveal)sum.textContent=inRange.reduce((total,r)=>total+r.obs,0).toFixed(3);
+  const r=indexed.get(selected);
+  $('selected').hidden=!r;
+  if(r)$('selected').textContent=r.id+'　预测 #'+r.pred+(reveal?'　观测 #'+r.actual+'　新增 '+r.obs.toFixed(3)+' km²':'');
+  $('scope').textContent=box?'当前范围 · 框选':'当前范围 · 全区';
+  panels.forEach(p=>p.marks.changed());
+}
+function activate(payload){
+  const features=format.readFeatures(payload.grid,projection);
+  const rows=new globalThis.Map(payload.rows.map(r=>[r.id,r]));
+  if(!rows.size||rows.size!==features.length||features.some(f=>!rows.has(f.get('grid_id'))))throw Error('网格与模型结果不一致');
+  resetOverlays();
+  source.clear();indexed.clear();selection.clear();box=null;selected=null;arm(false);
+  for(const f of features){
+    const r=rows.get(f.get('grid_id'));indexed.set(r.id,{...r,center:getCenter(f.getGeometry().getExtent())});
+  }
+  source.addFeatures(features);data=payload;
+  $('region').textContent=payload.name;$('period').textContent=(payload.cutoff+1)+' — '+(payload.cutoff+5);
+  $('comparison').hidden=payload.rows[0].actual===null;
+  const bounds=transformExtent(source.getExtent(),'EPSG:3857','EPSG:4326');
+  const backdrop=basemaps.find(b=>b.year<=payload.cutoff && containsExtent(b.extent,bounds));
+  const image=backdrop?new ImageStatic({url:backdrop.url,projection:'EPSG:4326',imageExtent:backdrop.extent}):null;
+  for(const panel of panels){
+    panel.bottom.setSource(image);
+    panel.bottom.setVisible(Boolean(image));
+    panel.mesh.setVisible(!image);
+  }
+  $('showMesh').checked=!image;
+  $('baseControls').hidden=!image;
+  $('credit').textContent=backdrop?'聚居地底图（截至 '+backdrop.year+' 年） © DLR · WSF Evolution · CC BY 4.0':'区域数据 · '+payload.name;
+  $('limit').value='10';setCompare(false);fit();
+}
+$('limit').onchange=()=>{selected=null;render();};
+$('sort').onchange=()=>{selected=null;render();};
+$('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCompare(true);
+$('box').onclick=()=>arm(!drawing);$('clear').onclick=clearBox;$('fit').onclick=()=>{clearBox();fit();};
+$('plus').onclick=()=>worldView.animate({zoom:worldView.getZoom()+1,duration:180});
+$('minus').onclick=()=>worldView.animate({zoom:worldView.getZoom()-1,duration:180});
+$('export').onclick=()=>{
+  const keys=reveal?['id','pred','candidate','actual','obs']:['id','pred','candidate'];
+  const labels=reveal?'grid_id,hotspot_rank,candidate_rank,observed_rank,obs_km2':'grid_id,hotspot_rank,candidate_rank';
+  const csv=[labels,...shown.map(r=>keys.map(k=>r[k]).join(','))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=data.name+'-热点排名.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+};
+$('connect').onclick=()=>$('dataDlg').showModal();
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+let originalData;
+$('restore').onclick=()=>{activate(originalData);$('runMsg').textContent='';$('dataDlg').close();};
+$('run').onclick=async()=>{
+  const file=$('bundle').files[0];
+  if(!file){$('runMsg').textContent='请选择 ZIP 数据包';return;}
+  $('run').disabled=true;$('restore').disabled=true;$('runMsg').textContent='正在训练模型并计算全区排名…';
+  try{
+    const res=await fetch('/api/forecast',{method:'POST',headers:{'Content-Type':'application/zip'},body:file});
+    const result=await res.json();if(!res.ok)throw Error(result.error);
+    activate(result);$('dataDlg').close();$('runMsg').textContent='计算完成';
+  }catch(e){$('runMsg').textContent=e.message;}finally{$('run').disabled=false;$('restore').disabled=false;}
+};
+try{
+  const res=await fetch('./wuhan.json');if(!res.ok)throw Error('武汉数据读取失败');
+  originalData=await res.json();activate(originalData);
+}catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+
+
+
