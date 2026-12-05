@@ -1,0 +1,2 @@
+data/derived/* -text whitespace=cr-at-eol
+model/hotspot/out/*.csv text eol=lf

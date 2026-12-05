@@ -1,5 +1,7 @@
 # B 模型与历史回测
 
+2011–2015 年热点排序的复现实验见 [武汉城市扩张热点回测](hotspot/README.md)，含 120 格入围、前十命中 5 格的代码与结果。
+
 在仓库根目录运行。需要 Python、NumPy 和 scikit-learn。本机验证版本为 NumPy 2.5.4、scikit-learn 1.7.0。
 
 ```powershell

@@ -1,0 +1,5 @@
+cutoff_year,first_year,last_year,evaluated_grids,candidate_grids,actual_top10_in_candidates,hits_top10,hits_top30,hits_top50
+1995,1996,2000,2021,120,4,1,3,4
+2000,2001,2005,2021,120,2,0,1,2
+2005,2006,2010,2021,120,1,0,1,1
+2010,2011,2015,2021,120,10,5,6,6
