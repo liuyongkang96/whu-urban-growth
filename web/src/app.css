@@ -44,3 +44,18 @@ header nav button:hover{background:#3171b0;border-color:#90bee8}
 .ol-scale-line{left:15px;bottom:64px;background:#ffffffd9;border:1px solid #d4dfe8;border-radius:4px}.ol-scale-line-inner{color:#183a56;border-color:#183a56}
 .ol-attribution{right:8px;bottom:5px;background:#ffffffd9;font-size:11px;padding:2px 5px;border-radius:3px}.ol-attribution ul{margin:0;padding:0;list-style:none}
 @media(max-width:540px){.maplegend{top:42px;left:6px;padding:5px 7px}.maplegend small{display:none}}
+
+#rankPane,#analysisPane{display:flex;flex-direction:column;min-height:0;flex:1}
+#analysisPane{overflow:auto;gap:11px}#analysisPane h2{margin:0;font-size:21px}#analysisPane h3{margin:0 0 4px;font-size:17px}
+#analysisPane p{margin:2px 0 8px}#analysisPane label{display:grid;gap:5px;font-size:13px;color:#52665e}
+#analysisPane select{width:100%;font-size:15px}
+#analysisStats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#analysisStats>div{background:#edf3ef;border:1px solid #d9e6de;border-radius:7px;padding:10px}
+#analysisStats span{display:block;color:#64786e;font-size:12px}#analysisStats b{font-size:17px;font-variant-numeric:tabular-nums}
+#gridHistory{border-top:1px solid #d6e1d9;padding-top:13px;margin-top:6px}
+#gridHistory svg{width:100%;max-height:125px;background:#f7faf8}
+.historyLabels{display:flex;justify-content:space-between;text-align:center;font-size:12px;color:#60736a}
+.historyLabels b{display:block;color:#1b634b;font-size:13px}
+#analysisScale{display:flex;align-items:center;gap:8px;font-size:12px;color:#61736c}
+#analysisScale i{height:11px;flex:1;border-radius:6px;background:linear-gradient(90deg,#e7f4eb,#75bb91,#bb5a35)}
+#analysisScale.diverging i{background:linear-gradient(90deg,#6a9bc8,#f5f5f5,#d96758)}

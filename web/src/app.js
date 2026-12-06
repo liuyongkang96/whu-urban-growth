@@ -26,12 +26,27 @@ const projection={dataProjection:'EPSG:4326',featureProjection:'EPSG:3857'};
 const format=new GeoJSON(), indexed=new globalThis.Map();
 const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new Stroke({color:border,width})});
 const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
-let data, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], count=10;
+let data, analysis=null, analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], count=10;
+const fillCache=new globalThis.Map();
+function analysisStyle(feature){
+  const item=analysis?.[feature.get('grid_id')];if(!item)return;
+  if(selected===feature.get('grid_id'))return styles.selected;
+  const metric=$('metric').value, model=$('analysisModel').value;
+  const value=metric==='cover'?item.history[3][1]:metric==='obs'?item.obs:metric==='error'?item.pred[model]-item.obs:item.pred[model];
+  const intensity=Math.min(Math.abs(value)/(metric==='cover'?1:metric==='error'?.3:.4),1);
+  const bucket=Math.round(intensity*9), sign=value<0?'low':'high', key=metric+':'+sign+':'+bucket;
+  if(!fillCache.has(key)){
+    const color=metric==='error'?(value<0?`hsl(210 65% ${96-bucket*5}%)`:`hsl(12 75% ${96-bucket*5}%)`):`hsl(${160-bucket*12} 60% ${95-bucket*5}%)`;
+    fillCache.set(key,style(color,'#ffffff55',.3));
+  }
+  return fillCache.get(key);
+}
 function makePanel(id,observed){
   const base=new TileLayer({source:new OSM(),preload:0});
   const bottom=new ImageLayer();
   const mesh=new VectorLayer({source,visible:false,style:style('#dfe7db70','#bcc9be',0.55)});
   const marks=new VectorLayer({source,style:f=>{
+    if(analysisMode)return analysisStyle(f);
     const row=indexed.get(f.get('grid_id'));
     if(!row||box&&!containsCoordinate(box,row.center))return;
     if(selected===row.id)return styles.selected;
@@ -73,11 +88,36 @@ function fit(){
   if(indexed.size)worldView.fit(extent,{size:left.map.getSize(),padding:[42,28,42,28],maxZoom:15});
 }
 function setCompare(on){
+  analysisMode=false;$('analysisPane').hidden=true;$('rankPane').hidden=false;$('analysisBtn').setAttribute('aria-pressed',false);
+  document.querySelector('.maplegend').hidden=false;
   reveal=on;$('right').hidden=!on;$('maps').classList.toggle('paired',on);
   $('prediction').setAttribute('aria-pressed',!on);$('comparison').setAttribute('aria-pressed',on);
   $('sort').hidden=!on;if(!on)$('sort').value='pred';
   panels.forEach(p=>p.map.updateSize());
   render();if(!selected&&!box)fit();
+}
+function showAnalysis(){
+  if(!analysis)return;
+  analysisMode=true;reveal=false;selected=null;
+  $('analysisPane').hidden=false;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
+  document.querySelector('.maplegend').hidden=true;
+  $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);$('analysisBtn').setAttribute('aria-pressed',true);
+  panels.forEach(p=>p.map.updateSize());render();fit();
+}
+function renderAnalysis(){
+  if(!analysisMode||!analysis)return;
+  const model=$('analysisModel').value, chosen=inRange.map(r=>analysis[r.id]).filter(Boolean);
+  $('analysisScale').classList.toggle('diverging',$('metric').value==='error');
+  const total=key=>chosen.reduce((sum,item)=>sum+item[key],0);
+  const pred=chosen.reduce((sum,item)=>sum+item.pred[model],0),obs=total('obs');
+  const mae=chosen.length?chosen.reduce((sum,item)=>sum+Math.abs(item.pred[model]-item.obs),0)/chosen.length:0;
+  const cover=chosen.length?chosen.reduce((sum,item)=>sum+item.history[3][1],0)/chosen.length:0;
+  $('analysisStats').innerHTML=`<div><span>选中网格</span><b>${chosen.length}</b></div><div><span>2010 平均覆盖率</span><b>${(cover*100).toFixed(1)}%</b></div><div><span>预测 / 观测新增</span><b>${pred.toFixed(2)} / ${obs.toFixed(2)} km²</b></div><div><span>平均绝对误差</span><b>${mae.toFixed(4)} km²/格</b></div>`;
+  const item=analysis[selected];
+  if(!item){$('gridHistory').textContent='点击地图上的网格查看历史曲线。';return;}
+  const points=item.history.map(([,cover],i)=>`${20+i*90},${112-cover*100}`).join(' ');
+  const labels=item.history.map(([year,cover])=>`<span>${year}<b>${(cover*100).toFixed(1)}%</b></span>`).join('');
+  $('gridHistory').innerHTML=`<h3>网格 ${selected}</h3><p>已识别聚居地占整格比例</p><svg viewBox="0 0 310 125" role="img" aria-label="1995 至 2010 年聚居地占比变化"><path d="M20 112H290" stroke="#b8c9c1"/><polyline points="${points}" fill="none" stroke="#22745c" stroke-width="3"/>${item.history.map(([,cover],i)=>`<circle cx="${20+i*90}" cy="${112-cover*100}" r="4" fill="#22745c"/>`).join('')}</svg><div class="historyLabels">${labels}</div><p>本格预测 ${item.pred[model].toFixed(4)} km² · 观测 ${item.obs.toFixed(4)} km² · 误差 ${(item.pred[model]-item.obs).toFixed(4)} km²</p>`;
 }
 function cell(tr,text){tr.insertCell().textContent=text;}
 function render(){
@@ -116,6 +156,7 @@ function render(){
   if(r)$('selected').textContent=r.id+'　预测 #'+r.pred+(reveal?'　观测 #'+r.actual+'　新增 '+r.obs.toFixed(3)+' km²':'');
   $('scope').textContent=box?'当前范围 · 框选':'当前范围 · 全区';
   panels.forEach(p=>p.marks.changed());
+  renderAnalysis();
 }
 function activate(payload){
   const features=format.readFeatures(payload.grid,projection);
@@ -126,7 +167,8 @@ function activate(payload){
   for(const f of features){
     const r=rows.get(f.get('grid_id'));indexed.set(r.id,{...r,center:getCenter(f.getGeometry().getExtent())});
   }
-  source.addFeatures(features);data=payload;
+  source.addFeatures(features);data=payload;analysis=payload.name==='武汉中心城区'?originalAnalysis:null;
+  $('analysisBtn').hidden=!analysis;
   $('region').textContent=payload.name;$('period').textContent=(payload.cutoff+1)+' — '+(payload.cutoff+5);
   $('comparison').hidden=payload.rows[0].actual===null;
   const bounds=transformExtent(source.getExtent(),'EPSG:3857','EPSG:4326');
@@ -147,6 +189,9 @@ function activate(payload){
 $('limit').onchange=()=>{selected=null;render();};
 $('sort').onchange=()=>{selected=null;render();};
 $('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCompare(true);
+$('analysisBtn').onclick=showAnalysis;
+$('metric').onchange=()=>{fillCache.clear();render();};
+$('analysisModel').onchange=()=>{fillCache.clear();render();};
 $('box').onclick=()=>arm(!drawing);$('clear').onclick=clearBox;$('fit').onclick=()=>{clearBox();fit();};
 $('plus').onclick=()=>worldView.animate({zoom:worldView.getZoom()+1,duration:180});
 $('minus').onclick=()=>worldView.animate({zoom:worldView.getZoom()-1,duration:180});
@@ -158,7 +203,7 @@ $('export').onclick=()=>{
 };
 $('connect').onclick=()=>$('dataDlg').showModal();
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-let originalData;
+let originalData,originalAnalysis;
 $('restore').onclick=()=>{activate(originalData);$('runMsg').textContent='';$('dataDlg').close();};
 $('run').onclick=async()=>{
   const file=$('bundle').files[0];
@@ -171,8 +216,9 @@ $('run').onclick=async()=>{
   }catch(e){$('runMsg').textContent=e.message;}finally{$('run').disabled=false;$('restore').disabled=false;}
 };
 try{
-  const res=await fetch('./wuhan.json');if(!res.ok)throw Error('武汉数据读取失败');
-  originalData=await res.json();activate(originalData);
+  const [res,analytics]=await Promise.all([fetch('./wuhan.json'),fetch('./wuhan-analysis.json')]);
+  if(!res.ok||!analytics.ok)throw Error('武汉数据读取失败');
+  originalData=await res.json();originalAnalysis=await analytics.json();activate(originalData);
 }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
 
 

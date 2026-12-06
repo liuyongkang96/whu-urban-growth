@@ -3,17 +3,22 @@
 <body>
 <header><div class="brand"><i aria-hidden="true">◈</i>武汉城市扩张<span>地理信息服务工作台</span></div><nav><button id="layers">图层管理</button><button id="connect">数据接入</button></nav></header>
 <main>
-<section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">热点预测</button><button id="comparison" aria-pressed="false">观测对照</button></div></section>
+<section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">热点预测</button><button id="comparison" aria-pressed="false">观测对照</button><button id="analysisBtn" aria-pressed="false">空间分析</button></div></section>
 <div class="layout">
 <section class="atlas"><div id="maps"><div class="mapcell"><div class="map" id="map"></div><b class="maptag"><i></i>预测热点</b></div><div id="right" class="mapcell" hidden><div class="map" id="compare"></div><b class="maptag actual"><i></i>观测热点</b></div></div>
 <div class="maplegend"><strong>图例</strong><span><i class="legendpred"></i>预测热点网格</span><span><i class="legendactual"></i>观测热点网格</span><small id="baseStatus">OpenStreetMap 街道底图（需联网）</small></div>
 <div class="maptools"><button id="box" aria-pressed="false">框选</button><button id="clear" hidden>清除选区</button><button id="fit">全域</button></div>
 <div class="zoom"><button aria-label="放大" id="plus">＋</button><button aria-label="缩小" id="minus">−</button></div></section>
-<aside><div class="sectiontitle"><h2>网格排名</h2><button id="export">导出 CSV</button></div>
+<aside><div id="rankPane"><div class="sectiontitle"><h2>网格排名</h2><button id="export">导出 CSV</button></div>
 <div class="filters"><label>排名范围 <select id="limit"><option value="10">前 10</option><option value="50">前 50</option><option value="100">前 100</option><option value="120">前 120</option></select></label><select id="sort" aria-label="排序依据"><option value="pred">预测顺序</option><option value="actual">观测顺序</option></select></div>
 <div class="stats"><div><span id="scopeLabel">全区网格</span><b id="count">—</b></div><div><span id="statLabel">预测热点</span><b id="stat">—</b></div><div id="observedSum" hidden><span>实增 km²</span><b id="sum">—</b></div></div>
 <div class="tablebox"><table><thead><tr><th>预测</th><th>网格编号</th><th id="lasthead">初筛</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>选区内没有符合条件的热点</p></div>
-<div id="selected" hidden></div></aside></div>
+<div id="selected" hidden></div></div>
+<div id="analysisPane" hidden><h2>空间分析</h2><p class="muted">2010 年截止，观测期为 2011—2015 年。拖框后统计所选网格。这里的三种面积预测模型与“热点排名”采用不同方法，数值和排名不能直接等同。</p>
+<label>专题指标<select id="metric"><option value="cover">2010 年聚居地占比</option><option value="pred">预测新增面积</option><option value="obs">实际新增面积</option><option value="error">预测误差</option></select></label>
+<label>预测模型<select id="analysisModel"><option value="mean">均值基线</option><option value="distance">距离基线</option><option value="rf">随机森林</option></select></label>
+<div id="analysisScale"><span>低值</span><i></i><span>高值</span></div>
+<div id="analysisStats"></div><div id="gridHistory">点击地图上的网格查看历史曲线。</div></div></aside></div>
 <footer><span id="credit"></span><span id="scope"></span></footer><p role="alert" id="error" hidden></p>
 </main>
 <dialog id="layerDlg"><div class="dialogtitle"><h2>地图图层</h2><button class="close">关闭</button></div>
