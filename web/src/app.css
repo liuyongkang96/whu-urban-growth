@@ -59,3 +59,13 @@ header nav button:hover{background:#3171b0;border-color:#90bee8}
 #analysisScale{display:flex;align-items:center;gap:8px;font-size:12px;color:#61736c}
 #analysisScale i{height:11px;flex:1;border-radius:6px;background:linear-gradient(90deg,#e7f4eb,#75bb91,#bb5a35)}
 #analysisScale.diverging i{background:linear-gradient(90deg,#6a9bc8,#f5f5f5,#d96758)}
+#analysisPane input[type=range]{width:100%;accent-color:#247c62}
+#gridOpacityValue{font-size:12px;color:#4f6b5e}
+#review{border-top:1px solid #d6e1d9;padding-top:13px}
+#review h3{margin:0 0 4px;font-size:17px}#review p{font-size:12px;color:#5b6f64}
+.reviewFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reviewFilters input{width:100%;padding:6px}
+.reviewHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px}.reviewHead strong{font-size:13px}.reviewHead button{font-size:12px;padding:5px 8px}
+#reviewList{list-style:none;padding:0;margin:0;max-height:220px;overflow:auto;border:1px solid #d9e4dd;border-radius:6px}
+#reviewList li+li{border-top:1px solid #e5ece7}
+#reviewList button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;text-align:left;font-size:13px;padding:7px 9px}
+#reviewList button:hover{background:#edf5ef}#reviewList b{color:#aa4332;font-variant-numeric:tabular-nums}

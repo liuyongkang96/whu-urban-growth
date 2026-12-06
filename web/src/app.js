@@ -26,7 +26,7 @@ const projection={dataProjection:'EPSG:4326',featureProjection:'EPSG:3857'};
 const format=new GeoJSON(), indexed=new globalThis.Map();
 const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new Stroke({color:border,width})});
 const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
-let data, analysis=null, analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], count=10;
+let data, analysis=null, analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], reviewRows=[], count=10;
 const fillCache=new globalThis.Map();
 function analysisStyle(feature){
   const item=analysis?.[feature.get('grid_id')];if(!item)return;
@@ -89,6 +89,7 @@ function fit(){
 }
 function setCompare(on){
   analysisMode=false;$('analysisPane').hidden=true;$('rankPane').hidden=false;$('analysisBtn').setAttribute('aria-pressed',false);
+  panels.forEach(p=>p.marks.setOpacity(.75));
   document.querySelector('.maplegend').hidden=false;
   reveal=on;$('right').hidden=!on;$('maps').classList.toggle('paired',on);
   $('prediction').setAttribute('aria-pressed',!on);$('comparison').setAttribute('aria-pressed',on);
@@ -101,6 +102,7 @@ function showAnalysis(){
   analysisMode=true;reveal=false;selected=null;
   $('analysisPane').hidden=false;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
   document.querySelector('.maplegend').hidden=true;
+  panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));
   $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);$('analysisBtn').setAttribute('aria-pressed',true);
   panels.forEach(p=>p.map.updateSize());render();fit();
 }
@@ -108,11 +110,24 @@ function renderAnalysis(){
   if(!analysisMode||!analysis)return;
   const model=$('analysisModel').value, chosen=inRange.map(r=>analysis[r.id]).filter(Boolean);
   $('analysisScale').classList.toggle('diverging',$('metric').value==='error');
+  $('analysisScale').firstElementChild.textContent=$('metric').value==='error'?'低估':'低值';
+  $('analysisScale').lastElementChild.textContent=$('metric').value==='error'?'高估':'高值';
   const total=key=>chosen.reduce((sum,item)=>sum+item[key],0);
   const pred=chosen.reduce((sum,item)=>sum+item.pred[model],0),obs=total('obs');
   const mae=chosen.length?chosen.reduce((sum,item)=>sum+Math.abs(item.pred[model]-item.obs),0)/chosen.length:0;
   const cover=chosen.length?chosen.reduce((sum,item)=>sum+item.history[3][1],0)/chosen.length:0;
   $('analysisStats').innerHTML=`<div><span>选中网格</span><b>${chosen.length}</b></div><div><span>2010 平均覆盖率</span><b>${(cover*100).toFixed(1)}%</b></div><div><span>预测 / 观测新增</span><b>${pred.toFixed(2)} / ${obs.toFixed(2)} km²</b></div><div><span>平均绝对误差</span><b>${mae.toFixed(4)} km²/格</b></div>`;
+  const minObserved=Math.max(0,Number($('minObserved').value)||0),minMiss=Math.max(0,Number($('minMiss').value)||0);
+  reviewRows=inRange.map(r=>({id:r.id,item:analysis[r.id]})).filter(r=>r.item&&r.item.obs>=minObserved&&r.item.obs-r.item.pred[model]>=minMiss)
+    .sort((a,b)=>(b.item.obs-b.item.pred[model])-(a.item.obs-a.item.pred[model])||a.id.localeCompare(b.id));
+  $('reviewCount').textContent=`符合条件 ${reviewRows.length} 格 · 显示前 10 格`;
+  $('exportReview').disabled=!reviewRows.length;
+  $('reviewList').replaceChildren(...reviewRows.slice(0,10).map(({id,item})=>{
+    const li=document.createElement('li'),button=document.createElement('button');
+    const name=document.createElement('span'),miss=document.createElement('b');
+    name.textContent=id+' · 实际 '+item.obs.toFixed(3);miss.textContent='低估 '+(item.obs-item.pred[model]).toFixed(3);
+    button.append(name,miss);button.onclick=()=>select(id,true);li.append(button);return li;
+  }));
   const item=analysis[selected];
   if(!item){$('gridHistory').textContent='点击地图上的网格查看历史曲线。';return;}
   const points=item.history.map(([,cover],i)=>`${20+i*90},${112-cover*100}`).join(' ');
@@ -192,6 +207,15 @@ $('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCom
 $('analysisBtn').onclick=showAnalysis;
 $('metric').onchange=()=>{fillCache.clear();render();};
 $('analysisModel').onchange=()=>{fillCache.clear();render();};
+$('gridOpacity').oninput=()=>{$('gridOpacityValue').textContent=$('gridOpacity').value+'%';if(analysisMode)panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));};
+for(const id of ['minObserved','minMiss'])$(id).oninput=render;
+$('exportReview').onclick=()=>{
+  if(!reviewRows.length)return;
+  const model=$('analysisModel').value;
+  const lines=['grid_id,model,pred_km2,obs_km2,underestimate_km2',...reviewRows.map(({id,item})=>[id,model,item.pred[model],item.obs,(item.obs-item.pred[model]).toFixed(6)].join(','))];
+  const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='武汉-漏报增长网格核查.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+};
 $('box').onclick=()=>arm(!drawing);$('clear').onclick=clearBox;$('fit').onclick=()=>{clearBox();fit();};
 $('plus').onclick=()=>worldView.animate({zoom:worldView.getZoom()+1,duration:180});
 $('minus').onclick=()=>worldView.animate({zoom:worldView.getZoom()-1,duration:180});

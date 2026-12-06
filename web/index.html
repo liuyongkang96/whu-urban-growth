@@ -14,11 +14,16 @@
 <div class="stats"><div><span id="scopeLabel">全区网格</span><b id="count">—</b></div><div><span id="statLabel">预测热点</span><b id="stat">—</b></div><div id="observedSum" hidden><span>实增 km²</span><b id="sum">—</b></div></div>
 <div class="tablebox"><table><thead><tr><th>预测</th><th>网格编号</th><th id="lasthead">初筛</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>选区内没有符合条件的热点</p></div>
 <div id="selected" hidden></div></div>
-<div id="analysisPane" hidden><h2>空间分析</h2><p class="muted">2010 年截止，观测期为 2011—2015 年。拖框后统计所选网格。这里的三种面积预测模型与“热点排名”采用不同方法，数值和排名不能直接等同。</p>
-<label>专题指标<select id="metric"><option value="cover">2010 年聚居地占比</option><option value="pred">预测新增面积</option><option value="obs">实际新增面积</option><option value="error">预测误差</option></select></label>
+<div id="analysisPane" hidden><h2>漏报增长网格核查</h2><p class="muted">任务：找出 2011—2015 年实际明显增长、但模型预测偏低的位置。选模型 → 在地图框选区域 → 查看并导出漏报清单。地图可切换其他指标；这是历史回测，不代表未来规划结论。</p>
+<label>地图着色指标<select id="metric"><option value="error" selected>预测误差（红色高估、蓝色低估）</option><option value="cover">2010 年聚居地占比</option><option value="pred">预测新增面积</option><option value="obs">实际新增面积</option></select></label>
 <label>预测模型<select id="analysisModel"><option value="mean">均值基线</option><option value="distance">距离基线</option><option value="rf">随机森林</option></select></label>
+<label>专题网格透明度 <input id="gridOpacity" type="range" min="10" max="90" value="55"><span id="gridOpacityValue">55%</span></label>
 <div id="analysisScale"><span>低值</span><i></i><span>高值</span></div>
-<div id="analysisStats"></div><div id="gridHistory">点击地图上的网格查看历史曲线。</div></div></aside></div>
+<div id="analysisStats"></div>
+<section id="review"><h3>漏报增长网格核查</h3><p>找出实际增长明显、但模型预测偏低的网格。点击清单可在地图中定位，适合回看模型遗漏在哪里。</p>
+<div class="reviewFilters"><label>实际新增至少 km²<input id="minObserved" type="number" min="0" max="1" step="0.05" value="0.20"></label><label>低估至少 km²<input id="minMiss" type="number" min="0" max="1" step="0.05" value="0.10"></label></div>
+<div class="reviewHead"><strong id="reviewCount">—</strong><button id="exportReview">导出核查清单</button></div><ol id="reviewList"></ol></section>
+<div id="gridHistory">点击地图上的网格查看历史曲线。</div></div></aside></div>
 <footer><span id="credit"></span><span id="scope"></span></footer><p role="alert" id="error" hidden></p>
 </main>
 <dialog id="layerDlg"><div class="dialogtitle"><h2>地图图层</h2><button class="close">关闭</button></div>
