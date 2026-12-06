@@ -31,3 +31,16 @@ tbody tr[aria-selected=true] td:first-child{box-shadow:inset 4px 0 #226044;paddi
 tbody tr:focus-visible{outline:3px solid #175944;outline-offset:-3px}
 #selected{background:#edf3ee;border-top:0;border-left:4px solid #30724e;padding:10px;margin-top:8px}
 @media(pointer:coarse){.maptools button,.zoom button,.segments button,nav button,.filters select,td{min-height:44px}.tablebox td{height:44px}}
+
+/* Map first presentation: the geographic basemap is the canvas; research layers sit above it. */
+header{background:#17477d;color:#fff;border-bottom:3px solid #0e3460}
+.brand i{color:#fff;font-size:29px}.brand span{border-left-color:#9fb9d3}
+header nav button{background:#23609d;color:#fff;border-color:#4380b8}
+header nav button:hover{background:#3171b0;border-color:#90bee8}
+.map{background:#e8edf0}.atlas{background:#dfe8e8}
+.maplegend{position:absolute;z-index:2;left:15px;top:57px;background:#ffffffed;border:1px solid #bdcad5;border-radius:7px;padding:9px 11px;display:grid;gap:5px;box-shadow:0 2px 10px #102e4a24;font-size:12px;pointer-events:none}
+.maplegend strong{font-size:13px;color:#173f68}.maplegend span{display:flex;align-items:center;gap:6px}.maplegend i{width:12px;height:12px;display:inline-block;border:1px solid #fff}
+.legendpred{background:#c65929}.legendactual{background:#20664d}.maplegend small{color:#60727f;font-size:11px;max-width:205px}
+.ol-scale-line{left:15px;bottom:64px;background:#ffffffd9;border:1px solid #d4dfe8;border-radius:4px}.ol-scale-line-inner{color:#183a56;border-color:#183a56}
+.ol-attribution{right:8px;bottom:5px;background:#ffffffd9;font-size:11px;padding:2px 5px;border-radius:3px}.ol-attribution ul{margin:0;padding:0;list-style:none}
+@media(max-width:540px){.maplegend{top:42px;left:6px;padding:5px 7px}.maplegend small{display:none}}

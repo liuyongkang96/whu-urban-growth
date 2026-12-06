@@ -8,6 +8,9 @@ import {fromExtent} from 'ol/geom/Polygon.js';
 import {getCenter,containsCoordinate,containsExtent} from 'ol/extent.js';
 import DragBox from 'ol/interaction/DragBox.js';
 import ImageLayer from 'ol/layer/Image.js';
+import TileLayer from 'ol/layer/Tile.js';
+import OSM from 'ol/source/OSM.js';
+import {Attribution,ScaleLine} from 'ol/control.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorSource from 'ol/source/Vector.js';
 import ImageStatic from 'ol/source/ImageStatic.js';
@@ -25,6 +28,7 @@ const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new S
 const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
 let data, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], count=10;
 function makePanel(id,observed){
+  const base=new TileLayer({source:new OSM(),preload:0});
   const bottom=new ImageLayer();
   const mesh=new VectorLayer({source,visible:false,style:style('#dfe7db70','#bcc9be',0.55)});
   const marks=new VectorLayer({source,style:f=>{
@@ -34,15 +38,23 @@ function makePanel(id,observed){
     const rank=observed?row.actual:row.pred;
     if(rank!==null&&rank<=count)return observed?styles.actual:styles.pred;
   }});
-  const map=new Map({target:id,view:worldView,layers:[bottom,mesh,new VectorLayer({source:selection,style:styles.box}),marks],controls:[]});
+  const map=new Map({target:id,view:worldView,layers:[base,bottom,mesh,new VectorLayer({source:selection,style:styles.box}),marks],controls:[new Attribution({collapsible:false}),new ScaleLine({units:'metric'})]});
   map.on('singleclick',event=>{
     const feature=map.forEachFeatureAtPixel(event.pixel,f=>f,{layerFilter:l=>l===marks});
     if(feature)select(feature.get('grid_id'),false);
   });
-  return {map,bottom,mesh,marks};
+  return {map,base,bottom,mesh,marks};
 }
 const left=makePanel('map',false),right=makePanel('compare',true),panels=[left,right];
 const resetOverlays=setupLayers(panels);
+function updateBase(){
+  const local=$('baseMode').value==='local';
+  for(const panel of panels){panel.base.setVisible(!local);panel.bottom.setVisible(Boolean(panel.bottom.getSource())&&(local||$('showHistory').checked));}
+  $('historyControls').hidden=local;
+  $('baseStatus').textContent=local?'本地历史影像（可离线）':'OpenStreetMap 街道底图（需联网）';
+}
+$('baseMode').onchange=updateBase;
+$('showHistory').onchange=updateBase;
 showMesh.onchange=()=>panels.forEach(p=>p.mesh.setVisible(showMesh.checked));
 const drag=new DragBox({condition:e=>drawing&&e.originalEvent.button===0});
 left.map.addInteraction(drag);
@@ -122,11 +134,13 @@ function activate(payload){
   const image=backdrop?new ImageStatic({url:backdrop.url,projection:'EPSG:4326',imageExtent:backdrop.extent}):null;
   for(const panel of panels){
     panel.bottom.setSource(image);
-    panel.bottom.setVisible(Boolean(image));
-    panel.mesh.setVisible(!image);
+    panel.mesh.setVisible(false);
   }
-  $('showMesh').checked=!image;
+  $('showMesh').checked=false;
   $('baseControls').hidden=!image;
+  $('baseMode').querySelector('[value="local"]').disabled=!image;
+  $('showHistory').disabled=!image;
+  $('baseMode').value='street';$('showHistory').checked=false;updateBase();
   $('credit').textContent=backdrop?'聚居地底图（截至 '+backdrop.year+' 年） © DLR · WSF Evolution · CC BY 4.0':'区域数据 · '+payload.name;
   $('limit').value='10';setCompare(false);fit();
 }

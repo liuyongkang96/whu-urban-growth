@@ -11,7 +11,7 @@ export function setupLayers(panels){
   const entries=new Set();
   let revision=0;
   function attach(title,make){
-    const pair=panels.map(p=>{const l=make();l.setOpacity(.75);p.map.getLayers().insertAt(2,l);return l;});
+    const pair=panels.map(p=>{const l=make();l.setOpacity(.75);p.map.getLayers().insertAt(3,l);return l;});
     const line=document.createElement('div');line.className='layerrow';
     const name=document.createElement('span');name.textContent=title;
     const remove=document.createElement('button');remove.textContent='移除';
@@ -54,7 +54,7 @@ export function setupLayers(panels){
       attach(layer,()=>new ImageLayer({source}));$('layerMsg').textContent='已连接 '+layer;
     }catch(e){$('layerMsg').textContent=e.message;}finally{$('addWms').disabled=false;}
   };
-  return ()=>{revision++;for(const e of [...entries])e.remove();$('baseOpacity').value=100;panels.forEach(p=>p.bottom.setOpacity(1));$('layerMsg').textContent='';};
+  return ()=>{revision++;for(const e of [...entries])e.remove();$('baseOpacity').value=55;panels.forEach(p=>p.bottom.setOpacity(.55));$('layerMsg').textContent='';};
 }
 
 

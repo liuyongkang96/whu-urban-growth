@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>城市扩张 · 热点地图</title></head>
 <body>
-<header><div class="brand"><i aria-hidden="true">▦</i>城市扩张<span>热点地图</span></div><nav><button id="layers">图层</button><button id="connect">数据接入</button></nav></header>
+<header><div class="brand"><i aria-hidden="true">◈</i>武汉城市扩张<span>地理信息服务工作台</span></div><nav><button id="layers">图层管理</button><button id="connect">数据接入</button></nav></header>
 <main>
 <section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">热点预测</button><button id="comparison" aria-pressed="false">观测对照</button></div></section>
 <div class="layout">
 <section class="atlas"><div id="maps"><div class="mapcell"><div class="map" id="map"></div><b class="maptag"><i></i>预测热点</b></div><div id="right" class="mapcell" hidden><div class="map" id="compare"></div><b class="maptag actual"><i></i>观测热点</b></div></div>
+<div class="maplegend"><strong>图例</strong><span><i class="legendpred"></i>预测热点网格</span><span><i class="legendactual"></i>观测热点网格</span><small id="baseStatus">OpenStreetMap 街道底图（需联网）</small></div>
 <div class="maptools"><button id="box" aria-pressed="false">框选</button><button id="clear" hidden>清除选区</button><button id="fit">全域</button></div>
 <div class="zoom"><button aria-label="放大" id="plus">＋</button><button aria-label="缩小" id="minus">−</button></div></section>
 <aside><div class="sectiontitle"><h2>网格排名</h2><button id="export">导出 CSV</button></div>
@@ -16,7 +17,9 @@
 <footer><span id="credit"></span><span id="scope"></span></footer><p role="alert" id="error" hidden></p>
 </main>
 <dialog id="layerDlg"><div class="dialogtitle"><h2>地图图层</h2><button class="close">关闭</button></div>
-<div id="baseControls"><label>聚居地底图 <input id="baseOpacity" aria-label="底图不透明度" type="range" min="0" max="100" value="100"></label></div>
+<label>地理底图 <select id="baseMode"><option value="street">街道与地名（在线）</option><option value="local">历史聚居地影像（离线）</option></select></label>
+<div id="historyControls"><label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" id="showHistory">叠加历史聚居地影像</label></div>
+<div id="baseControls"><label>历史影像透明度 <input id="baseOpacity" aria-label="历史影像透明度" type="range" min="0" max="100" value="55"></label></div>
 <label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" id="showMesh">公里网格</label><div id="layerlist"></div>
 <h3>添加参考图层</h3><select id="sourceType" aria-label="参考图层类型"><option value="file">本地 GeoJSON</option><option value="wms">WMS 地图服务</option></select>
 <label id="geoInput">矢量文件（WGS84）<input type="file" id="geo" accept=".geojson,.json"></label>
