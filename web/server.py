@@ -1,5 +1,7 @@
 import io
+import importlib.util
 import json
+import sys
 import threading
 import zipfile
 from functools import partial
@@ -7,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 ROOT=Path(__file__).resolve().parent
-from places import search_places,nearby_facilities,compare_activity_areas
+from places import api_key,search_places,nearby_facilities,compare_activity_areas
 worker=threading.Lock()
 
 class Handler(SimpleHTTPRequestHandler):
@@ -21,6 +23,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed=urlparse(self.path)
+        if parsed.path=="/api/health":
+            return self.reply(200,{"service":"whu-urban-growth","ak_configured":bool(api_key()),
+                "forecast_available":all(importlib.util.find_spec(name) for name in ("numpy","scipy","sklearn","PIL"))})
+        if parsed.path in ("/api/places","/api/facilities","/api/activity") and not api_key():
+            return self.reply(503,{"error":"未配置百度地图 AK。请在 web/.env.local 中设置 BAIDU_MAP_AK。"})
         if parsed.path=="/api/places":
             args=parse_qs(parsed.query)
             try:
@@ -46,6 +53,8 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.reply(503,{"error":"商圈对比暂不可用，请检查地点服务或网络"})
             return self.reply(200,result)
+        if parsed.path.startswith("/api/"):
+            return self.reply(404,{"error":"接口不存在"})
         return super().do_GET()
 
     def do_POST(self):
@@ -78,7 +87,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.reply(200,result)
 
 if __name__=="__main__":
-    print("http://127.0.0.1:5186",flush=True)
-    ThreadingHTTPServer(("127.0.0.1",5186),partial(Handler,directory=str(ROOT/"dist"))).serve_forever()
+    try:
+        server=ThreadingHTTPServer(("127.0.0.1",5186),partial(Handler,directory=str(ROOT/"dist")))
+    except OSError as exc:
+        print(f"Unable to start on 127.0.0.1:5186: {exc}",file=sys.stderr,flush=True)
+        raise SystemExit(1)
+    print("Ready: http://127.0.0.1:5186/",flush=True)
+    server.serve_forever()
 
 

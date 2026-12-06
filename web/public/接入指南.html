@@ -17,7 +17,7 @@
 <li>整格整年光学数据缺失时，五个光谱字段全部留空；模型保留缺测标记。增长计数、年份和编号必须完整。首五年用于构造回顾特征，截止年之后的数据只需填写四项计数，光谱留空。</li></ol>
 <h2>4　模型计算和结果判读</h2><p>系统按本地数据重建增长、邻域、格内分布和光谱特征。每年从本格和邻域信号合并初筛 120 格，用截至预测起点已知五年结果的历史批次训练梯度提升排序模型，候选内按 80% 模型排序与 20% 初筛优先级综合重排。输入提供后五年观测时，以实测新增面积计算实际名次；观测相同按 grid_id 打破并列。选区内“两榜重合”只统计同时进入全区两榜且格心位于选区的网格。</p>
 <p>武汉 2011–2015 年是已参与候选规模比较的历史案例。新地区先选一个最近的、后五年观测已经齐全的截止年做验证，再做实际预测。可同时查看前 10、前 50、前 100 的两榜重合和单格面积。换地区不能沿用武汉的命中率。120 格恰好等于全区大小时初筛会保留全部网格。</p>
-<h2>5　从其他程序调用</h2><p>启动工作台后，将 ZIP 文件作为请求体发送至本机接口；Content-Type 为 application/zip。Windows PowerShell 示例：</p><pre>curl.exe -f -X POST http://127.0.0.1:5186/api/forecast -H "Content-Type: application/zip" --data-binary "@region.zip" -o result.json</pre><p>成功返回 JSON：name、cutoff、grid（GeoJSON）和 rows。每行含 id、pred（预测名次）、candidate（初筛名次）、actual（实际名次）、obs（实际新增 km²）。无未来观测时后两项为 null。错误响应包含 error。一个请求计算一个地区，再次接入会替换当前工作区；需要保留名单请先导出。</p>
+<h2>5　从其他程序调用</h2><p>先运行 <code>web/start-full.cmd</code>，待命令窗口显示 Ready。将 ZIP 文件作为请求体发送至本机接口；Content-Type 为 application/zip。Windows PowerShell 示例：</p><pre>curl.exe -f -X POST http://127.0.0.1:5186/api/forecast -H "Content-Type: application/zip" --data-binary "@region.zip" -o result.json</pre><p>成功返回 JSON：name、cutoff、grid（GeoJSON）和 rows。每行含 id、pred（预测名次）、candidate（初筛名次）、actual（实际名次）、obs（实际新增 km²）。无未来观测时后两项为 null。错误响应包含 error。一个请求计算一个地区，再次接入会替换当前工作区；需要保留名单请先导出。</p>
 <h2>6　启动与录屏</h2><p>本机入口 <code>http://127.0.0.1:5186/</code>。移到其他电脑时解压项目包，在项目目录按 README 启动，内置武汉数据无需下载。录屏可依次展示“前 10 → 观测对照 → 点选网格 → 框选 → 导出 CSV”，再打开“数据接入”展示地区数据包。Windows 可用截图工具只录网页区域。</p></html>
 
 

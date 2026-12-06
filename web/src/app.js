@@ -19,6 +19,7 @@ import ImageStatic from 'ol/source/ImageStatic.js';
 import {Circle,Fill,Stroke,Style} from 'ol/style.js';
 import {transformExtent,fromLonLat,toLonLat} from 'ol/proj.js';
 import basemaps from './basemaps.json';
+import {fetchJson} from './api.js';
 import {setupLayers} from './layers.js';
 
 const $=id=>document.getElementById(id);
@@ -244,8 +245,7 @@ async function loadPlaces(append=false){
   if(!append){placePage=0;placeSource.clear();$('placeResults').replaceChildren();}
   $('searchPlaces').disabled=true;$('morePlaces').disabled=true;$('placeMsg').textContent='正在查询地点…';
   try{
-    const response=await fetch('/api/places?'+new URLSearchParams({category,page:String(placePage)}));
-    const result=await response.json();if(!response.ok)throw Error(result.error||'地点查询失败');
+    const result=await fetchJson('/api/places?'+new URLSearchParams({category,page:String(placePage)}));
     for(const place of result.places){
       const feature=new Feature(new Point(fromLonLat([place.lon,place.lat])));feature.set('place',place);placeSource.addFeature(feature);
       const button=document.createElement('button'),name=document.createElement('b'),address=document.createElement('span');
@@ -255,7 +255,7 @@ async function loadPlaces(append=false){
     }
     $('placeMsg').textContent=`${category} · 本次显示 ${$('placeResults').childElementCount} 条；检索结果仅供参考`;
     $('morePlaces').hidden=result.places.length<20||placePage>=3;
-  }catch(error){$('placeMsg').textContent=error.message+'。请确认完整后端已启动和地点服务权限。';$('morePlaces').hidden=true;}
+  }catch(error){$('placeMsg').textContent=error.message;$('morePlaces').hidden=true;}
   finally{$('searchPlaces').disabled=false;$('morePlaces').disabled=false;}
 }
 $('explore').onclick=()=>{$('exploreDlg').showModal();if(!$('placeResults').childElementCount)loadPlaces();};
@@ -265,8 +265,7 @@ $('morePlaces').onclick=()=>{placePage++;loadPlaces(true);};
 $('compareAreas').onclick=async()=>{
   $('compareAreas').disabled=true;$('activityMsg').textContent='正在比较商圈…';$('activityResults').replaceChildren();
   try{
-    const response=await fetch('/api/activity'),result=await response.json();
-    if(!response.ok)throw Error(result.error||'商圈查询失败');
+    const result=await fetchJson('/api/activity');
     for(const area of result.areas){
       const button=document.createElement('button'),name=document.createElement('b'),count=document.createElement('span');
       name.textContent=area.name;count.textContent=`周边 1 公里美食地点检索匹配 ${area.food_results} 条`;
@@ -326,8 +325,7 @@ $('checkFacilities').onclick=async()=>{
   $('checkFacilities').disabled=true;$('facilityMsg').textContent='正在检索周边设施…';
   $('facilityResults').replaceChildren();facilitySource.clear();
   try{
-    const response=await fetch('/api/facilities?'+new URLSearchParams({lon:String(lon),lat:String(lat),radius:String(radius)}));
-    const result=await response.json();if(!response.ok)throw Error(result.error||'周边检索失败');
+    const result=await fetchJson('/api/facilities?'+new URLSearchParams({lon:String(lon),lat:String(lat),radius:String(radius)}));
     facilitySource.addFeature(new Feature(new CircleGeometry(fromLonLat([lon,lat]),radius)));
     for(const group of result.groups){
       const section=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div');
@@ -366,16 +364,28 @@ $('run').onclick=async()=>{
   if(!file){$('runMsg').textContent='请选择 ZIP 数据包';return;}
   $('run').disabled=true;$('restore').disabled=true;$('runMsg').textContent='正在训练模型并计算全区排名…';
   try{
-    const res=await fetch('/api/forecast',{method:'POST',headers:{'Content-Type':'application/zip'},body:file});
-    const result=await res.json();if(!res.ok)throw Error(result.error);
+    const result=await fetchJson('/api/forecast',{method:'POST',headers:{'Content-Type':'application/zip'},body:file});
     activate(result);$('dataDlg').close();$('runMsg').textContent='计算完成';
   }catch(e){$('runMsg').textContent=e.message;}finally{$('run').disabled=false;$('restore').disabled=false;}
 };
 try{
-  const [res,analytics]=await Promise.all([fetch('./wuhan.json'),fetch('./wuhan-analysis.json')]);
-  if(!res.ok||!analytics.ok)throw Error('武汉数据读取失败');
-  originalData=await res.json();originalAnalysis=await analytics.json();activate(originalData);
+  const [result,analytics]=await Promise.all([fetchJson('./wuhan.json'),fetchJson('./wuhan-analysis.json')]);
+  originalData=result;originalAnalysis=analytics;activate(originalData);
 }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
+try{
+  const health=await fetchJson('/api/health');
+  if(!health.ak_configured){
+    $('placeMsg').textContent='未配置百度地图 AK：请在 web/.env.local 写入 BAIDU_MAP_AK=你的密钥。';
+    $('facilityMsg').textContent='未配置百度地图 AK：请在 web/.env.local 写入 BAIDU_MAP_AK=你的密钥。';
+  }
+  if(!health.forecast_available){
+    $('run').disabled=true;
+    $('runMsg').textContent='区域预测依赖尚未安装。需要上传 ZIP 时请运行 web/start-full.cmd。';
+  }
+}catch(error){
+  for(const id of ['explore','facilities','run'])$(id).disabled=true;
+  $('error').textContent=error.message;$('error').hidden=false;
+}
 
 
 

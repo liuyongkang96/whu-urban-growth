@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -12,6 +13,13 @@ CATEGORIES = {"景点", "博物馆", "公园", "美食", "购物", "咖啡"}
 FACILITIES = {"学校", "医院", "公园"}
 ACTIVITY_AREAS = ("江汉路步行街", "楚河汉街", "光谷广场")
 CACHE = {}
+ANCILLARY_TERMS = ("停车场", "食堂", "宿舍", "学生公寓", "教学楼", "家属区")
+
+
+def is_ancillary_place(name):
+    """Discard obvious sub-POIs that are not independent public facilities."""
+    return any(term in name for term in ANCILLARY_TERMS) or bool(
+        re.search(r"(?:[-－](?:[东西南北正侧]|\d)+门|出入口|入口|出口)$", name))
 
 
 def api_key():
@@ -106,6 +114,8 @@ def nearby_facilities(lon, lat, radius):
             raise RuntimeError(f"百度地点服务返回状态 {result.get('status')}")
         places = []
         for item in result.get("results", []):
+            if is_ancillary_place(item.get("name") or ""):
+                continue
             loc = item.get("location") or {}
             if not isinstance(loc.get("lng"), (int, float)) or not isinstance(loc.get("lat"), (int, float)):
                 continue
