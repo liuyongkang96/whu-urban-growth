@@ -177,6 +177,7 @@ function render(){
   const r=indexed.get(selected);
   $('selected').hidden=!r;
   if(r)$('selected').textContent=r.id+'　预测 #'+r.pred+(reveal?'　观测 #'+r.actual+'　新增 '+r.obs.toFixed(3)+' km²':'');
+  $('inspectSelected').disabled=!analysis||!r;
   $('scope').textContent=box?'当前范围 · 框选':'当前范围 · 全区';
   panels.forEach(p=>p.marks.changed());
   renderAnalysis();
@@ -187,6 +188,7 @@ function activate(payload){
   if(!rows.size||rows.size!==features.length||features.some(f=>!rows.has(f.get('grid_id'))))throw Error('网格与模型结果不一致');
   resetOverlays();
   source.clear();indexed.clear();selection.clear();box=null;selected=null;arm(false);
+  facilitySource.clear();facilityChecks.length=0;renderFacilityComparison();
   for(const f of features){
     const r=rows.get(f.get('grid_id'));indexed.set(r.id,{...r,center:getCenter(f.getGeometry().getExtent())});
   }
@@ -216,7 +218,7 @@ $('sort').onchange=()=>{selected=null;render();};
 $('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCompare(true);
 $('analysisBtn').onclick=showAnalysis;
 $('metric').onchange=()=>{fillCache.clear();render();};
-$('analysisModel').onchange=()=>{fillCache.clear();render();};
+$('analysisModel').onchange=()=>{fillCache.clear();render();if($('facilityDlg').open)populateFacilityGrid();};
 $('gridOpacity').oninput=()=>{$('gridOpacityValue').textContent=$('gridOpacity').value+'%';if(analysisMode)panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));};
 for(const id of ['minObserved','minMiss'])$(id).oninput=render;
 $('exportReview').onclick=()=>{
@@ -275,14 +277,52 @@ $('compareAreas').onclick=async()=>{
   }catch(error){$('activityMsg').textContent=error.message;}
   finally{$('compareAreas').disabled=false;}
 };
-function updateFacilityCenter(){
-  const [lon,lat]=toLonLat(worldView.getCenter());
-  $('facilityCenter').textContent=`地图中心：${lon.toFixed(5)}°E，${lat.toFixed(5)}°N`;
+const facilityChecks=[];
+function updateFacilityGrid(){
+  const id=$('facilityGrid').value,item=analysis?.[id],row=indexed.get(id);
+  if(!item||!row)return;
+  const model=$('analysisModel').value,[lon,lat]=toLonLat(row.center);
+  $('facilityForecast').textContent=`网格 ${id}｜首页热点预测排名 #${row.pred}｜${$('analysisModel').selectedOptions[0].text}预测新增 ${item.pred[model].toFixed(3)} km²｜实际新增 ${item.obs.toFixed(3)} km²｜2010 年聚居地占比 ${(item.history[3][1]*100).toFixed(1)}%`;
+  $('facilityCenter').textContent=`查询网格中心：${lon.toFixed(5)}°E，${lat.toFixed(5)}°N`;
+  $('facilityResults').replaceChildren();$('facilityMsg').textContent='';facilitySource.clear();
+  select(id,true);
 }
-worldView.on('change:center',updateFacilityCenter);
-$('facilities').onclick=()=>{updateFacilityCenter();$('facilityDlg').showModal();};
+function populateFacilityGrid(){
+  if(!analysis)return;
+  const model=$('analysisModel').value,previous=selected||$('facilityGrid').value;
+  const topIds=[...indexed.values()].sort((a,b)=>a.pred-b.pred).slice(0,20).map(row=>row.id);
+  const ids=topIds.slice();
+  if(previous&&analysis[previous]&&!ids.includes(previous))ids.unshift(previous);
+  $('facilityGrid').replaceChildren(...ids.map((id,i)=>{
+    const option=document.createElement('option');option.value=id;
+    option.textContent=`热点 #${indexed.get(id).pred} · ${id}${topIds.includes(id)?'':'（当前选中）'}`;
+    return option;
+  }));
+  $('facilityGrid').value=previous&&analysis[previous]?previous:ids[0];
+  updateFacilityGrid();
+}
+function openFacilityGrid(){
+  if(!analysis)return;
+  $('facilityDlg').showModal();populateFacilityGrid();
+}
+$('facilities').onclick=openFacilityGrid;
+$('inspectSelected').onclick=openFacilityGrid;
+$('facilityGrid').onchange=updateFacilityGrid;
+function renderFacilityComparison(){
+  $('exportFacilities').disabled=!facilityChecks.length;
+  $('facilityComparison').replaceChildren(...facilityChecks.map(record=>{
+    const button=document.createElement('button'),name=document.createElement('b'),counts=document.createElement('span');
+    name.textContent=`热点 #${record.hotspotRank} · ${record.id} · 预测 ${record.pred.toFixed(3)} / 实际 ${record.obs.toFixed(3)} km²`;
+    counts.textContent=`${record.radius/1000} 公里：学校 ${record.counts['学校']}、医院 ${record.counts['医院']}、公园 ${record.counts['公园']}`;
+    button.append(name,counts);button.onclick=()=>{
+      $('analysisModel').value=record.model;select(record.id,true);populateFacilityGrid();
+    };return button;
+  }));
+}
 $('checkFacilities').onclick=async()=>{
-  const [lon,lat]=toLonLat(worldView.getCenter()),radius=Number($('facilityRadius').value);
+  const id=$('facilityGrid').value,row=indexed.get(id),item=analysis?.[id];
+  if(!row||!item)return;
+  const model=$('analysisModel').value,[lon,lat]=toLonLat(row.center),radius=Number($('facilityRadius').value);
   $('checkFacilities').disabled=true;$('facilityMsg').textContent='正在检索周边设施…';
   $('facilityResults').replaceChildren();facilitySource.clear();
   try{
@@ -301,9 +341,22 @@ $('checkFacilities').onclick=async()=>{
       }
       section.append(heading,list);$('facilityResults').append(section);
     }
-    $('facilityMsg').textContent=`已核查 ${radius/1000} 公里范围 · ${result.retrieved_at} · 结果为检索样本`;
+    const counts=Object.fromEntries(result.groups.map(group=>[group.category,group.returned]));
+    const record={id,model,hotspotRank:row.pred,pred:item.pred[model],obs:item.obs,radius,counts,retrievedAt:result.retrieved_at};
+    const key=entry=>`${entry.id}:${entry.model}:${entry.radius}`;
+    const old=facilityChecks.findIndex(entry=>key(entry)===key(record));
+    if(old>=0)facilityChecks.splice(old,1);
+    facilityChecks.unshift(record);renderFacilityComparison();
+    $('facilityMsg').textContent=`网格 ${id} 已核查 ${radius/1000} 公里范围 · ${result.retrieved_at} · 结果为检索样本`;
   }catch(error){$('facilityMsg').textContent=error.message;}
   finally{$('checkFacilities').disabled=false;}
+};
+$('exportFacilities').onclick=()=>{
+  if(!facilityChecks.length)return;
+  const lines=['grid_id,hotspot_rank,analysis_model,pred_2011_2015_km2,observed_2011_2015_km2,radius_m,school_returned,hospital_returned,park_returned,poi_retrieved_at',
+    ...facilityChecks.map(r=>[r.id,r.hotspotRank,r.model,r.pred.toFixed(6),r.obs.toFixed(6),r.radius,r.counts['学校'],r.counts['医院'],r.counts['公园'],r.retrievedAt].join(','))];
+  const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='武汉-增长网格与现状设施核查.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),500);
 };
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let originalData,originalAnalysis;

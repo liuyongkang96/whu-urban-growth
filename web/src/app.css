@@ -83,3 +83,8 @@ header nav button:hover{background:#3171b0;border-color:#90bee8}
 #facilityResults h3{font-size:14px;margin:12px 4px 5px;color:#173f68}
 .facilityList button{display:grid;gap:2px;width:100%;border:0;border-bottom:1px solid #e4ebe6;border-radius:0;text-align:left;padding:7px 6px}
 .facilityList button:hover{background:#edf3ef}.facilityList span{font-size:12px;color:#63766c}
+.facilityForecast{background:#edf3f8;border-left:3px solid #2476bd;padding:9px;margin:10px 0;font-size:13px;color:#244a68;line-height:1.5}
+#facilityComparison{display:grid;gap:5px;max-height:180px;overflow:auto}
+#facilityComparison button{display:grid;gap:3px;text-align:left;border:1px solid #dbe4df;background:#fff;padding:7px}
+#facilityComparison span{font-size:12px;color:#63766c}
+#inspectSelected{margin-top:8px}

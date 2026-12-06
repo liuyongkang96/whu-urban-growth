@@ -23,7 +23,7 @@
 <section id="review"><h3>漏报增长网格核查</h3><p>找出实际增长明显、但模型预测偏低的网格。点击清单可在地图中定位，适合回看模型遗漏在哪里。</p>
 <div class="reviewFilters"><label>实际新增至少 km²<input id="minObserved" type="number" min="0" max="1" step="0.05" value="0.20"></label><label>低估至少 km²<input id="minMiss" type="number" min="0" max="1" step="0.05" value="0.10"></label></div>
 <div class="reviewHead"><strong id="reviewCount">—</strong><button id="exportReview">导出核查清单</button></div><ol id="reviewList"></ol></section>
-<div id="gridHistory">点击地图上的网格查看历史曲线。</div></div></aside></div>
+<div id="gridHistory">点击地图上的网格查看历史曲线。</div><button id="inspectSelected" class="solid" disabled>核查选中网格的现有设施</button></div></aside></div>
 <footer><span id="credit"></span><span id="scope"></span></footer><p role="alert" id="error" hidden></p>
 </main>
 <dialog id="layerDlg"><div class="dialogtitle"><h2>地图图层</h2><button class="close">关闭</button></div>
@@ -40,9 +40,12 @@
 <section class="activity"><h3>商圈活跃度参考</h3><p>比较江汉路步行街、楚河汉街和光谷广场周边 1 公里内的美食地点检索量。此指标仅用于选出逛街地点，不代表客流或全市繁华排名。</p><button id="compareAreas">比较商圈</button><p id="activityMsg" role="status"></p><div id="activityResults"></div></section>
 <label>想找什么<select id="placeCategory"><option>景点</option><option>博物馆</option><option>公园</option><option>美食</option><option>购物</option><option>咖啡</option></select></label>
 <button class="solid" id="searchPlaces">搜索地点</button><p id="placeMsg" role="status"></p><div id="placeResults"></div><button id="morePlaces" hidden>加载更多</button><p class="muted">数据源：百度地图地点检索。点位转换后叠加于现有地图，可能有少量定位偏差。</p></dialog>
-<dialog id="facilityDlg"><div class="dialogtitle"><h2>设施选址核查</h2><button class="close">关闭</button></div><p>把地图中心移到候选位置，查询周边已有学校、医院和公园。用于选址初查和现场调查清单，不代表服务覆盖率或规划审批结论。</p>
+<dialog id="facilityDlg"><div class="dialogtitle"><h2>增长网格 · 现状设施核查</h2><button class="close">关闭</button></div><p>以首页热点预测排名前 20 个网格或地图选中的网格为线索，查看该格周边现有学校、医院和公园，并与 2011—2015 年实际新增面积对照。可逐格核查、比较和导出。</p>
+<label>核查位置 <select id="facilityGrid"></select></label><div id="facilityForecast" class="facilityForecast"></div>
 <label>查询半径 <select id="facilityRadius"><option value="1000">1 公里</option><option value="2000">2 公里</option></select></label>
-<p id="facilityCenter"></p><button class="solid" id="checkFacilities">核查地图中心</button><p id="facilityMsg" role="status"></p><div id="facilityResults"></div><p class="muted">每类最多展示前 20 个检索结果。没有检索到的设施仍需结合官方名录和现场调查核实。数据源：百度地图周边地点检索。</p></dialog>
+<p id="facilityCenter"></p><button class="solid" id="checkFacilities">核查该网格</button><p id="facilityMsg" role="status"></p><div id="facilityResults"></div>
+<div class="reviewHead"><strong>已核查网格对比</strong><button id="exportFacilities" disabled>导出 CSV</button></div><div id="facilityComparison"></div>
+<p class="muted">每类最多展示前 20 个检索结果；数量是返回条数，不代表设施总数。历史预测与当前 POI 年份不同，此表只用于确定后续调查对象，不代表未来建设适宜性或规划审批结论。数据源：百度地图周边地点检索。</p></dialog>
 <script type="module" src="/src/app.js"></script></body></html>
 
 
