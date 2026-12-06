@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>城市扩张 · 热点地图</title></head>
 <body>
-<header><div class="brand"><i aria-hidden="true">◈</i>武汉城市扩张<span>地理信息服务工作台</span></div><nav><button id="layers">图层管理</button><button id="connect">数据接入</button></nav></header>
+<header><div class="brand"><i aria-hidden="true">◈</i>武汉城市扩张<span>地理信息服务工作台</span></div><nav><button id="explore">武汉去哪儿</button><button id="facilities">设施选址核查</button><button id="layers">图层管理</button><button id="connect">数据接入</button></nav></header>
 <main>
 <section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">热点预测</button><button id="comparison" aria-pressed="false">观测对照</button><button id="analysisBtn" aria-pressed="false">空间分析</button></div></section>
 <div class="layout">
@@ -36,6 +36,13 @@
 <div id="wmsInputs" hidden><label>服务地址<input id="url" type="url" placeholder="https://…/geoserver/wms"></label><label>图层名称<input id="layerName" placeholder="工作区:图层"></label><button id="addWms" class="solid">添加 WMS</button></div>
 <p id="layerMsg" role="status"></p><a href="./接入指南.html#layers" target="_blank">图层配置说明 ↗</a></dialog>
 <dialog id="dataDlg"><div class="dialogtitle"><h2>区域预测</h2><button class="close">关闭</button></div><label>网格与年度数据包<input type="file" id="bundle" accept=".zip"></label><button class="solid" id="run">运行预测</button><p id="runMsg" role="status"></p><div class="dialoglinks"><a href="./接入指南.html" target="_blank">配置与接口文档 ↗</a></div><hr><button id="restore">载入武汉示例结果</button></dialog>
+<dialog id="exploreDlg"><div class="dialogtitle"><h2>武汉去哪儿</h2><button class="close">关闭</button></div><p>检索武汉地点，点击结果可在地图上定位。结果来自在线地点检索；开放状态、营业时间请以商家或景区公告为准。</p>
+<section class="activity"><h3>商圈活跃度参考</h3><p>比较江汉路步行街、楚河汉街和光谷广场周边 1 公里内的美食地点检索量。此指标仅用于选出逛街地点，不代表客流或全市繁华排名。</p><button id="compareAreas">比较商圈</button><p id="activityMsg" role="status"></p><div id="activityResults"></div></section>
+<label>想找什么<select id="placeCategory"><option>景点</option><option>博物馆</option><option>公园</option><option>美食</option><option>购物</option><option>咖啡</option></select></label>
+<button class="solid" id="searchPlaces">搜索地点</button><p id="placeMsg" role="status"></p><div id="placeResults"></div><button id="morePlaces" hidden>加载更多</button><p class="muted">数据源：百度地图地点检索。点位转换后叠加于现有地图，可能有少量定位偏差。</p></dialog>
+<dialog id="facilityDlg"><div class="dialogtitle"><h2>设施选址核查</h2><button class="close">关闭</button></div><p>把地图中心移到候选位置，查询周边已有学校、医院和公园。用于选址初查和现场调查清单，不代表服务覆盖率或规划审批结论。</p>
+<label>查询半径 <select id="facilityRadius"><option value="1000">1 公里</option><option value="2000">2 公里</option></select></label>
+<p id="facilityCenter"></p><button class="solid" id="checkFacilities">核查地图中心</button><p id="facilityMsg" role="status"></p><div id="facilityResults"></div><p class="muted">每类最多展示前 20 个检索结果。没有检索到的设施仍需结合官方名录和现场调查核实。数据源：百度地图周边地点检索。</p></dialog>
 <script type="module" src="/src/app.js"></script></body></html>
 
 

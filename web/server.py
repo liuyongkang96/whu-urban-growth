@@ -1,15 +1,13 @@
 import io
 import json
-import sys
 import threading
 import zipfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse,parse_qs
 ROOT=Path(__file__).resolve().parent
-sys.path.insert(0,str(ROOT.parent/"model"/"hotspot"))
-from region import calculate
+from places import search_places,nearby_facilities,compare_activity_areas
 worker=threading.Lock()
 
 class Handler(SimpleHTTPRequestHandler):
@@ -20,6 +18,35 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length",str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def do_GET(self):
+        parsed=urlparse(self.path)
+        if parsed.path=="/api/places":
+            args=parse_qs(parsed.query)
+            try:
+                result=search_places(args.get("category",[""])[0],int(args.get("page",["0"])[0]))
+            except ValueError as exc:
+                return self.reply(400,{"error":str(exc)})
+            except Exception:
+                return self.reply(503,{"error":"地点检索暂不可用，请检查 AK 权限或网络"})
+            return self.reply(200,result)
+        if parsed.path=="/api/facilities":
+            args=parse_qs(parsed.query)
+            try:
+                result=nearby_facilities(float(args.get("lon",[""])[0]),
+                    float(args.get("lat",[""])[0]),int(args.get("radius",["1000"])[0]))
+            except ValueError as exc:
+                return self.reply(400,{"error":str(exc)})
+            except Exception:
+                return self.reply(503,{"error":"周边设施检索暂不可用，请检查 AK 权限或网络"})
+            return self.reply(200,result)
+        if parsed.path=="/api/activity":
+            try:
+                result=compare_activity_areas()
+            except Exception:
+                return self.reply(503,{"error":"商圈对比暂不可用，请检查地点服务或网络"})
+            return self.reply(200,result)
+        return super().do_GET()
 
     def do_POST(self):
         if self.path!="/api/forecast":
@@ -38,7 +65,12 @@ class Handler(SimpleHTTPRequestHandler):
         if not worker.acquire(blocking=False):
             return self.reply(409,{"error":"已有计算正在运行，请稍后重试"})
         try:
+            import sys
+            sys.path.insert(0,str(ROOT.parent/"model"/"hotspot"))
+            from region import calculate
             result=calculate(self.rfile.read(size))
+        except ImportError:
+            return self.reply(503,{"error":"区域预测依赖尚未安装，请运行 web/start.cmd 安装完整环境"})
         except (ValueError,KeyError,IndexError,TypeError,AttributeError,zipfile.BadZipFile,RuntimeError,OverflowError) as exc:
             return self.reply(422,{"error":str(exc)})
         finally:

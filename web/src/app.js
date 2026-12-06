@@ -5,6 +5,8 @@ import View from 'ol/View.js';
 import Feature from 'ol/Feature.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
 import {fromExtent} from 'ol/geom/Polygon.js';
+import Point from 'ol/geom/Point.js';
+import CircleGeometry from 'ol/geom/Circle.js';
 import {getCenter,containsCoordinate,containsExtent} from 'ol/extent.js';
 import DragBox from 'ol/interaction/DragBox.js';
 import ImageLayer from 'ol/layer/Image.js';
@@ -14,13 +16,17 @@ import {Attribution,ScaleLine} from 'ol/control.js';
 import VectorLayer from 'ol/layer/Vector.js';
 import VectorSource from 'ol/source/Vector.js';
 import ImageStatic from 'ol/source/ImageStatic.js';
-import {Fill,Stroke,Style} from 'ol/style.js';
-import {transformExtent} from 'ol/proj.js';
+import {Circle,Fill,Stroke,Style} from 'ol/style.js';
+import {transformExtent,fromLonLat,toLonLat} from 'ol/proj.js';
 import basemaps from './basemaps.json';
 import {setupLayers} from './layers.js';
 
 const $=id=>document.getElementById(id);
 const source=new VectorSource(), selection=new VectorSource();
+const placeSource=new VectorSource();
+const facilitySource=new VectorSource();
+const placeStyle=new Style({image:new Circle({radius:7,fill:new Fill({color:'#e09427'}),stroke:new Stroke({color:'#fff',width:2})})});
+const facilityStyle=new Style({fill:new Fill({color:'#2476bd20'}),stroke:new Stroke({color:'#2476bd',width:2})});
 const worldView=new View({center:[0,0],zoom:10,minZoom:3,maxZoom:19,enableRotation:false});
 const projection={dataProjection:'EPSG:4326',featureProjection:'EPSG:3857'};
 const format=new GeoJSON(), indexed=new globalThis.Map();
@@ -53,12 +59,14 @@ function makePanel(id,observed){
     const rank=observed?row.actual:row.pred;
     if(rank!==null&&rank<=count)return observed?styles.actual:styles.pred;
   }});
-  const map=new Map({target:id,view:worldView,layers:[base,bottom,mesh,new VectorLayer({source:selection,style:styles.box}),marks],controls:[new Attribution({collapsible:false}),new ScaleLine({units:'metric'})]});
+  const places=new VectorLayer({source:placeSource,style:placeStyle});
+  const facilities=new VectorLayer({source:facilitySource,style:facilityStyle});
+  const map=new Map({target:id,view:worldView,layers:[base,bottom,mesh,new VectorLayer({source:selection,style:styles.box}),marks,facilities,places],controls:[new Attribution({collapsible:false}),new ScaleLine({units:'metric'})]});
   map.on('singleclick',event=>{
     const feature=map.forEachFeatureAtPixel(event.pixel,f=>f,{layerFilter:l=>l===marks});
     if(feature)select(feature.get('grid_id'),false);
   });
-  return {map,base,bottom,mesh,marks};
+  return {map,base,bottom,mesh,marks,places,facilities};
 }
 const left=makePanel('map',false),right=makePanel('compare',true),panels=[left,right];
 const resetOverlays=setupLayers(panels);
@@ -184,6 +192,8 @@ function activate(payload){
   }
   source.addFeatures(features);data=payload;analysis=payload.name==='武汉中心城区'?originalAnalysis:null;
   $('analysisBtn').hidden=!analysis;
+  $('explore').hidden=!analysis;$('facilities').hidden=!analysis;
+  panels.forEach(p=>{p.places.setVisible(Boolean(analysis));p.facilities.setVisible(Boolean(analysis));});
   $('region').textContent=payload.name;$('period').textContent=(payload.cutoff+1)+' — '+(payload.cutoff+5);
   $('comparison').hidden=payload.rows[0].actual===null;
   const bounds=transformExtent(source.getExtent(),'EPSG:3857','EPSG:4326');
@@ -226,6 +236,75 @@ $('export').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=data.name+'-热点排名.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
 };
 $('connect').onclick=()=>$('dataDlg').showModal();
+let placePage=0;
+async function loadPlaces(append=false){
+  const category=$('placeCategory').value;
+  if(!append){placePage=0;placeSource.clear();$('placeResults').replaceChildren();}
+  $('searchPlaces').disabled=true;$('morePlaces').disabled=true;$('placeMsg').textContent='正在查询地点…';
+  try{
+    const response=await fetch('/api/places?'+new URLSearchParams({category,page:String(placePage)}));
+    const result=await response.json();if(!response.ok)throw Error(result.error||'地点查询失败');
+    for(const place of result.places){
+      const feature=new Feature(new Point(fromLonLat([place.lon,place.lat])));feature.set('place',place);placeSource.addFeature(feature);
+      const button=document.createElement('button'),name=document.createElement('b'),address=document.createElement('span');
+      name.textContent=place.name;address.textContent=place.address||'暂无地址';button.append(name,address);
+      button.onclick=()=>{worldView.animate({center:fromLonLat([place.lon,place.lat]),zoom:15,duration:350});$('exploreDlg').close();};
+      $('placeResults').append(button);
+    }
+    $('placeMsg').textContent=`${category} · 本次显示 ${$('placeResults').childElementCount} 条；检索结果仅供参考`;
+    $('morePlaces').hidden=result.places.length<20||placePage>=3;
+  }catch(error){$('placeMsg').textContent=error.message+'。请确认完整后端已启动和地点服务权限。';$('morePlaces').hidden=true;}
+  finally{$('searchPlaces').disabled=false;$('morePlaces').disabled=false;}
+}
+$('explore').onclick=()=>{$('exploreDlg').showModal();if(!$('placeResults').childElementCount)loadPlaces();};
+$('searchPlaces').onclick=()=>loadPlaces();
+$('placeCategory').onchange=()=>loadPlaces();
+$('morePlaces').onclick=()=>{placePage++;loadPlaces(true);};
+$('compareAreas').onclick=async()=>{
+  $('compareAreas').disabled=true;$('activityMsg').textContent='正在比较商圈…';$('activityResults').replaceChildren();
+  try{
+    const response=await fetch('/api/activity'),result=await response.json();
+    if(!response.ok)throw Error(result.error||'商圈查询失败');
+    for(const area of result.areas){
+      const button=document.createElement('button'),name=document.createElement('b'),count=document.createElement('span');
+      name.textContent=area.name;count.textContent=`周边 1 公里美食地点检索匹配 ${area.food_results} 条`;
+      button.append(name,count);button.onclick=()=>{worldView.animate({center:fromLonLat([area.lon,area.lat]),zoom:14,duration:350});$('exploreDlg').close();};
+      $('activityResults').append(button);
+    }
+    $('activityMsg').textContent=`数据检索时间：${result.retrieved_at}`;
+  }catch(error){$('activityMsg').textContent=error.message;}
+  finally{$('compareAreas').disabled=false;}
+};
+function updateFacilityCenter(){
+  const [lon,lat]=toLonLat(worldView.getCenter());
+  $('facilityCenter').textContent=`地图中心：${lon.toFixed(5)}°E，${lat.toFixed(5)}°N`;
+}
+worldView.on('change:center',updateFacilityCenter);
+$('facilities').onclick=()=>{updateFacilityCenter();$('facilityDlg').showModal();};
+$('checkFacilities').onclick=async()=>{
+  const [lon,lat]=toLonLat(worldView.getCenter()),radius=Number($('facilityRadius').value);
+  $('checkFacilities').disabled=true;$('facilityMsg').textContent='正在检索周边设施…';
+  $('facilityResults').replaceChildren();facilitySource.clear();
+  try{
+    const response=await fetch('/api/facilities?'+new URLSearchParams({lon:String(lon),lat:String(lat),radius:String(radius)}));
+    const result=await response.json();if(!response.ok)throw Error(result.error||'周边检索失败');
+    facilitySource.addFeature(new Feature(new CircleGeometry(fromLonLat([lon,lat]),radius)));
+    for(const group of result.groups){
+      const section=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div');
+      heading.textContent=`${group.category} · 检索到 ${group.returned} 条${group.returned===20?'（仅显示前 20 条）':''}`;
+      list.className='facilityList';
+      for(const place of group.places){
+        const button=document.createElement('button'),name=document.createElement('b'),address=document.createElement('span');
+        name.textContent=place.name;address.textContent=place.address||'暂无地址';button.append(name,address);
+        button.onclick=()=>{worldView.animate({center:fromLonLat([place.lon,place.lat]),zoom:15,duration:350});$('facilityDlg').close();};
+        list.append(button);
+      }
+      section.append(heading,list);$('facilityResults').append(section);
+    }
+    $('facilityMsg').textContent=`已核查 ${radius/1000} 公里范围 · ${result.retrieved_at} · 结果为检索样本`;
+  }catch(error){$('facilityMsg').textContent=error.message;}
+  finally{$('checkFacilities').disabled=false;}
+};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let originalData,originalAnalysis;
 $('restore').onclick=()=>{activate(originalData);$('runMsg').textContent='';$('dataDlg').close();};

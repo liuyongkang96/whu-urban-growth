@@ -69,3 +69,17 @@ header nav button:hover{background:#3171b0;border-color:#90bee8}
 #reviewList li+li{border-top:1px solid #e5ece7}
 #reviewList button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:0;text-align:left;font-size:13px;padding:7px 9px}
 #reviewList button:hover{background:#edf5ef}#reviewList b{color:#aa4332;font-variant-numeric:tabular-nums}
+#exploreDlg{width:min(510px,94vw)}#exploreDlg>p{font-size:13px;color:#556a61}
+#placeResults{max-height:42vh;overflow:auto;margin:12px 0;border-block:1px solid #dbe4df}
+#placeResults button{display:grid;gap:2px;width:100%;border:0;border-bottom:1px solid #e4ebe6;border-radius:0;text-align:left;padding:9px 6px}
+#placeResults button:hover{background:#edf3ef}#placeResults span{font-size:12px;color:#63766c}
+.activity{border:1px solid #d7e2db;background:#f5f8f6;border-radius:7px;padding:10px;margin:10px 0}
+.activity h3{margin:0;font-size:15px}.activity p{font-size:12px;color:#61736c;margin:6px 0}
+#activityResults{display:grid;gap:5px;margin-top:8px}
+#activityResults button{display:grid;gap:2px;text-align:left;background:#fff;border:1px solid #dbe4df;padding:7px}
+#activityResults span{font-size:12px;color:#63766c}
+#facilityDlg{width:min(550px,94vw)}#facilityDlg>p{font-size:13px;color:#556a61}
+#facilityResults{max-height:44vh;overflow:auto;margin:12px 0;border-block:1px solid #dbe4df}
+#facilityResults h3{font-size:14px;margin:12px 4px 5px;color:#173f68}
+.facilityList button{display:grid;gap:2px;width:100%;border:0;border-bottom:1px solid #e4ebe6;border-radius:0;text-align:left;padding:7px 6px}
+.facilityList button:hover{background:#edf3ef}.facilityList span{font-size:12px;color:#63766c}

@@ -22,6 +22,13 @@ echo Full workbench starting. Open http://127.0.0.1:5186/ after the server is re
 goto failed
 
 :preview
+where uv >nul 2>nul
+if not errorlevel 1 (
+    echo Starting lightweight Python server with Baidu place search.
+    echo Open http://127.0.0.1:5186/ after the server is ready.
+    uv run --no-project --isolated --no-cache --python 3.14 server.py
+    goto failed
+)
 echo Python backend is unavailable. Starting map preview only.
 echo Open http://127.0.0.1:5186/ after Vite reports Ready.
 echo ZIP region forecasting requires the Python backend.
