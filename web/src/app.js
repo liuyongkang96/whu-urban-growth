@@ -34,9 +34,25 @@ const format=new GeoJSON(), indexed=new globalThis.Map();
 const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new Stroke({color:border,width})});
 const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
 let data, analysis=null, futureData=null, futureMode=false, candidateData=null, historicalCredit='',
+  timelineData=null,timelineMode=false,timelineSegment='evolution',timelineYear=2015,
   analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], reviewRows=[], count=10;
 const fillCache=new globalThis.Map();
 const futureIndex=new globalThis.Map(),futureStyles=new globalThis.Map(),candidatePoi=new globalThis.Map();
+const timelineStyles=new globalThis.Map();
+function timelineValue(id){
+  const series=timelineData?.rows[id]?.[timelineSegment],start=timelineSegment==='evolution'?2010:2016;
+  if(!series)return null;
+  const index=timelineYear-start;
+  return {cover:series[index],gain:index===0?series[index]:series[index]-series[index-1]};
+}
+function timelineStyle(feature){
+  const id=feature.get('grid_id'),item=timelineValue(id);if(!item)return;
+  if(selected===id)return styles.selected;
+  const bucket=Math.min(9,Math.floor(Math.sqrt(Math.max(item.gain,0)/.05)*10));
+  if(!item.gain)return;
+  if(!timelineStyles.has(bucket))timelineStyles.set(bucket,style(`hsl(${195-bucket*17} 74% ${94-bucket*5}%)`,'#ffffff88',.3));
+  return timelineStyles.get(bucket);
+}
 function futureStyle(feature){
   const row=futureIndex.get(feature.get('grid_id'));if(!row)return;
   if(selected===row.id)return styles.selected;
@@ -64,6 +80,7 @@ function makePanel(id,observed){
   const bottom=new ImageLayer();
   const mesh=new VectorLayer({source,visible:false,style:style('#dfe7db70','#bcc9be',0.55)});
   const marks=new VectorLayer({source,style:f=>{
+    if(timelineMode)return timelineStyle(f);
     if(futureMode)return futureStyle(f);
     if(analysisMode)return analysisStyle(f);
     const row=indexed.get(f.get('grid_id'));
@@ -109,7 +126,7 @@ function fit(){
   if(indexed.size)worldView.fit(extent,{size:left.map.getSize(),padding:[42,28,42,28],maxZoom:15});
 }
 function setCompare(on){
-  analysisMode=false;futureMode=false;$('analysisPane').hidden=true;$('futurePane').hidden=true;$('rankPane').hidden=false;
+  analysisMode=false;futureMode=false;timelineMode=false;$('timelinePane').hidden=true;$('analysisPane').hidden=true;$('futurePane').hidden=true;$('rankPane').hidden=false;
   $('analysisBtn').setAttribute('aria-pressed',false);$('futureBtn').setAttribute('aria-pressed',false);
   $('leftTag').textContent='预测热点';$('period').textContent=(data.cutoff+1)+' — '+(data.cutoff+5);$('credit').textContent=historicalCredit;
   panels.forEach(p=>p.marks.setOpacity(.75));
@@ -122,7 +139,7 @@ function setCompare(on){
 }
 function showAnalysis(){
   if(!analysis)return;
-  analysisMode=true;futureMode=false;reveal=false;selected=null;
+  analysisMode=true;futureMode=false;timelineMode=false;$('timelinePane').hidden=true;reveal=false;selected=null;
   $('analysisPane').hidden=false;$('futurePane').hidden=true;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
   $('leftTag').textContent='历史预测误差';$('period').textContent=(data.cutoff+1)+' — '+(data.cutoff+5);$('credit').textContent=historicalCredit;
   document.querySelector('.maplegend').hidden=true;
@@ -132,7 +149,7 @@ function showAnalysis(){
 }
 function showFuture(){
   if(!futureData)return;
-  futureMode=true;analysisMode=false;reveal=false;selected=null;box=null;selection.clear();arm(false);
+  futureMode=true;analysisMode=false;timelineMode=false;$('timelinePane').hidden=true;reveal=false;selected=null;box=null;selection.clear();arm(false);
   $('futurePane').hidden=false;$('analysisPane').hidden=true;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
   $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);
   $('analysisBtn').setAttribute('aria-pressed',false);$('futureBtn').setAttribute('aria-pressed',true);
@@ -141,6 +158,35 @@ function showFuture(){
   document.querySelector('.maplegend').hidden=true;
   panels.forEach(p=>{p.marks.setOpacity(.58);p.map.updateSize();});
   render();fit();
+}
+function showTimeline(segment,year){
+  if(!timelineData||data!==originalData)return;
+  timelineSegment=segment;timelineYear=year;timelineMode=true;futureMode=false;analysisMode=false;reveal=false;selected=null;box=null;selection.clear();arm(false);
+  for(const id of ['evolutionYear','trackerYear'])$(id).parentElement.classList.toggle('active',id===(segment==='evolution'?'evolutionYear':'trackerYear'));
+  $('timelinePane').hidden=false;$('rankPane').hidden=true;$('analysisPane').hidden=true;$('futurePane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
+  for(const id of ['prediction','comparison','analysisBtn','futureBtn'])$(id).setAttribute('aria-pressed',false);
+  const label=segment==='evolution'?'WSF Evolution':'WSF Tracker';
+  $('period').textContent=year===2026?'2026-01':year===2016?'2016-07':String(year);
+  $('leftTag').textContent=year===2016?'2016 年起点覆盖':`${year} 年观测新增`;$('credit').textContent=`年度建成区观测 © DLR · ${label} · CC BY 4.0`;
+  document.querySelector('.maplegend').hidden=true;
+  panels.forEach(p=>{p.marks.setOpacity(.6);p.map.updateSize();});
+  render();fit();
+}
+function renderTimeline(){
+  if(!timelineMode)return;
+  const rows=inRange.map(r=>({id:r.id,...timelineValue(r.id)})).filter(r=>r.cover!==null);
+  const label=timelineSegment==='evolution'?'WSF Evolution':'WSF Tracker';
+  $('timelineTitle').textContent=`${timelineYear} 年建成区观测`;
+  $('timelineIntro').textContent=`${label} · 与同一产品上一年比较。${timelineYear===2026?'2026 年仅截至 1 月。':''}${timelineYear===2016?'2016 年为该产品起点，不作同比。':''}`;
+  const baseline=timelineYear===2016;
+  $('timelineStats').textContent=`当前范围 ${rows.length} 格 · ${baseline?'起点覆盖':'年度新增'} ${rows.reduce((sum,r)=>sum+r.gain,0).toFixed(2)} km²`;
+  $('timelineTopList').previousElementSibling.textContent=baseline?'覆盖率最高的网格':'年度新增较多的网格';
+  $('timelineTopList').replaceChildren(...rows.sort((a,b)=>b.gain-a.gain).slice(0,10).map(r=>{
+    const li=document.createElement('li'),button=document.createElement('button');
+    button.textContent=`${r.id} · ${baseline?'覆盖':'新增'} ${r.gain.toFixed(3)} km²`;button.onclick=()=>select(r.id,true);li.append(button);return li;
+  }));
+  const item=selected?timelineValue(selected):null;
+  $('timelineSelected').textContent=item?`网格 ${selected} · ${timelineYear} 年建成占比 ${(item.cover*100).toFixed(1)}%${baseline?' · 产品起点':` · 较上一年新增 ${item.gain.toFixed(3)} km²`}`:'点击地图或名单中的网格查看年度观测。';
 }
 function renderAnalysis(){
   if(!analysisMode||!analysis)return;
@@ -248,6 +294,7 @@ function render(){
   panels.forEach(p=>p.marks.changed());
   renderAnalysis();
   renderFuture();
+  renderTimeline();
 }
 function activate(payload){
   const features=format.readFeatures(payload.grid,projection);
@@ -265,6 +312,7 @@ function activate(payload){
   if(futureData){for(const row of futureData.rows)futureIndex.set(row.id,row);}
   $('analysisBtn').hidden=!analysis;
   $('futureBtn').hidden=!futureData;
+  $('timelineBar').hidden=!timelineData||payload!==originalData;
   $('explore').hidden=!analysis;$('facilities').hidden=!analysis;
   panels.forEach(p=>{p.places.setVisible(Boolean(analysis));p.facilities.setVisible(Boolean(analysis));});
   $('region').textContent=payload.name;$('period').textContent=(payload.cutoff+1)+' — '+(payload.cutoff+5);
@@ -290,6 +338,9 @@ $('sort').onchange=()=>{selected=null;render();};
 $('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCompare(true);
 $('analysisBtn').onclick=showAnalysis;
 $('futureBtn').onclick=showFuture;
+for(const [segment,id,valueId] of [['evolution','evolutionYear','evolutionValue'],['tracker','trackerYear','trackerValue']]){
+  $(id).oninput=()=>{const year=Number($(id).value);$(valueId).textContent=year===2026?'2026-01':String(year);showTimeline(segment,year);};
+}
 $('metric').onchange=()=>{fillCache.clear();render();};
 $('analysisModel').onchange=()=>{fillCache.clear();render();if($('facilityDlg').open)populateFacilityGrid();};
 $('gridOpacity').oninput=()=>{$('gridOpacityValue').textContent=$('gridOpacity').value+'%';if(analysisMode)panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));};
@@ -458,8 +509,8 @@ $('run').onclick=async()=>{
   }catch(e){$('runMsg').textContent=e.message;}finally{$('run').disabled=false;$('restore').disabled=false;}
 };
 try{
-  const [result,analytics,future]=await Promise.all([fetchJson('./wuhan.json'),fetchJson('./wuhan-analysis.json'),fetchJson('./wuhan-future.json').catch(()=>null)]);
-  originalData=result;originalAnalysis=analytics;originalFuture=future;activate(originalData);
+  const [result,analytics,future,timelines]=await Promise.all([fetchJson('./wuhan.json'),fetchJson('./wuhan-analysis.json'),fetchJson('./wuhan-future.json').catch(()=>null),fetchJson('./wuhan-timelines.json').catch(()=>null)]);
+  originalData=result;originalAnalysis=analytics;originalFuture=future;timelineData=timelines;activate(originalData);
 }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
 try{
   const health=await fetchJson('/api/health');

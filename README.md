@@ -10,6 +10,8 @@
 
 “未来情景”是单独的 2026—2028 年探索性建成区增长预测。`web/build_future.py` 读取 [DLR WSF Tracker](https://catalogue.geoservice.dlr.de/web/datasets/wsf_tracker) 的 2016—2026 时序栅格，按原有公里网格汇总 2026 建成占比、最近两年增长、邻域覆盖和到已有建成区距离，以此前的两年窗口训练随机森林，用约 2024→2026 窗口留出验证，再生成 `web/public/wuhan-future.json`。当前验证 MAE 为 0.0059 km²/格，简单趋势基线为 0.0070 km²/格，但前 20 增长网格仅命中 3 格；因此地图用于提出调查范围，不能解释为具体地块或商场开工预测。数据源许可为 CC BY 4.0。
 
+首页另有两条独立的年度观测时间轴：2011—2015 来自 WSF Evolution，2016—2026 来自 WSF Tracker。拖动滑块显示所选年份相对同一产品上一年的新增建成区网格、全域总量和前 10 格；2016 是 Tracker 起点，只显示初始覆盖；2026 仅截至 1 月。两种产品不可直接以 2015→2016 的差值解释一年新增。时间轴不改变固定的 2011—2015 历史模型回测，也不会把年度观测伪装成未来预测。数据由 `web/build_timelines.py` 使用本地 `data/derived/year.tif` 和缓存的 Tracker 武汉裁剪栅格生成；可用与 `web/build_future.py` 相同的 Python 环境运行。
+
 “增长区商业与公服调查”从模型排名靠前的网格中选取相距至少 2 公里的 8 个区域。可逐格用百度地点服务查询 1.5 公里内的美食、购物、学校和医院现状检索数，观察高增长位置周边已有服务。候选区生成无需 AK，单格 POI 查询需 AK，结果缓存 15 分钟；配额不足时仍可查看预测并导出候选清单，未查到的 POI 字段留空。POI 检索数量不是设施容量、商圈繁华度或建设计划，商业和公服需求还须核对人口、交通、官方规划和现场调查。重新生成情景数据需 Python 3.12 与 `data/requirements.txt` 依赖及 scikit-learn 1.7.0：`uv run --no-project --isolated --python 3.12 --with-requirements data/requirements.txt --with scikit-learn==1.7.0 python web/build_future.py`。首次运行会从远程 COG 读取武汉窗口并缓存裁剪栅格，可能耗时数分钟。
 
 在 Windows 上安装 Node.js 22.12+，进入 `web` 目录运行 `start.cmd`。脚本每次都会构建最新页面，并用 Python 后端启动网页；需要 Python 3.14 或 `uv`。命令窗口显示 `Ready: http://127.0.0.1:5186/` 后再打开该地址。历史预测结果、地点检索和设施联动可在此模式使用。需要上传 ZIP 重新训练区域模型时，运行 `start-full.cmd`；该脚本使用 `uv` 准备 Python 3.12 和 `requirements.txt` 中的依赖。
