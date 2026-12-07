@@ -33,8 +33,19 @@ const projection={dataProjection:'EPSG:4326',featureProjection:'EPSG:3857'};
 const format=new GeoJSON(), indexed=new globalThis.Map();
 const style=(color,border,width)=>new Style({fill:new Fill({color}),stroke:new Stroke({color:border,width})});
 const styles={pred:style('#c65929','#fff',1),actual:style('#20664d','#fff',1),selected:style('#f2d779','#222e25',3),box:style('#265b4912','#245e46',2)};
-let data, analysis=null, analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], reviewRows=[], count=10;
+let data, analysis=null, futureData=null, futureMode=false, candidateData=null, historicalCredit='',
+  analysisMode=false, box=null, selected=null, reveal=false, drawing=false, inRange=[], shown=[], reviewRows=[], count=10;
 const fillCache=new globalThis.Map();
+const futureIndex=new globalThis.Map(),futureStyles=new globalThis.Map(),candidatePoi=new globalThis.Map();
+function futureStyle(feature){
+  const row=futureIndex.get(feature.get('grid_id'));if(!row)return;
+  if(selected===row.id)return styles.selected;
+  if(row.pred_km2<=0)return;
+  const maximum=futureData.rows[0].pred_km2||1;
+  const bucket=Math.min(9,Math.floor(Math.sqrt(row.pred_km2/maximum)*10));
+  if(!futureStyles.has(bucket))futureStyles.set(bucket,style(`hsl(${45-bucket*4} 78% ${95-bucket*5}%)`,'#ffffff88',.3));
+  return futureStyles.get(bucket);
+}
 function analysisStyle(feature){
   const item=analysis?.[feature.get('grid_id')];if(!item)return;
   if(selected===feature.get('grid_id'))return styles.selected;
@@ -53,6 +64,7 @@ function makePanel(id,observed){
   const bottom=new ImageLayer();
   const mesh=new VectorLayer({source,visible:false,style:style('#dfe7db70','#bcc9be',0.55)});
   const marks=new VectorLayer({source,style:f=>{
+    if(futureMode)return futureStyle(f);
     if(analysisMode)return analysisStyle(f);
     const row=indexed.get(f.get('grid_id'));
     if(!row||box&&!containsCoordinate(box,row.center))return;
@@ -97,7 +109,9 @@ function fit(){
   if(indexed.size)worldView.fit(extent,{size:left.map.getSize(),padding:[42,28,42,28],maxZoom:15});
 }
 function setCompare(on){
-  analysisMode=false;$('analysisPane').hidden=true;$('rankPane').hidden=false;$('analysisBtn').setAttribute('aria-pressed',false);
+  analysisMode=false;futureMode=false;$('analysisPane').hidden=true;$('futurePane').hidden=true;$('rankPane').hidden=false;
+  $('analysisBtn').setAttribute('aria-pressed',false);$('futureBtn').setAttribute('aria-pressed',false);
+  $('leftTag').textContent='预测热点';$('period').textContent=(data.cutoff+1)+' — '+(data.cutoff+5);$('credit').textContent=historicalCredit;
   panels.forEach(p=>p.marks.setOpacity(.75));
   document.querySelector('.maplegend').hidden=false;
   reveal=on;$('right').hidden=!on;$('maps').classList.toggle('paired',on);
@@ -108,12 +122,25 @@ function setCompare(on){
 }
 function showAnalysis(){
   if(!analysis)return;
-  analysisMode=true;reveal=false;selected=null;
-  $('analysisPane').hidden=false;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
+  analysisMode=true;futureMode=false;reveal=false;selected=null;
+  $('analysisPane').hidden=false;$('futurePane').hidden=true;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
+  $('leftTag').textContent='历史预测误差';$('period').textContent=(data.cutoff+1)+' — '+(data.cutoff+5);$('credit').textContent=historicalCredit;
   document.querySelector('.maplegend').hidden=true;
   panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));
-  $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);$('analysisBtn').setAttribute('aria-pressed',true);
+  $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);$('analysisBtn').setAttribute('aria-pressed',true);$('futureBtn').setAttribute('aria-pressed',false);
   panels.forEach(p=>p.map.updateSize());render();fit();
+}
+function showFuture(){
+  if(!futureData)return;
+  futureMode=true;analysisMode=false;reveal=false;selected=null;box=null;selection.clear();arm(false);
+  $('futurePane').hidden=false;$('analysisPane').hidden=true;$('rankPane').hidden=true;$('right').hidden=true;$('maps').classList.remove('paired');
+  $('prediction').setAttribute('aria-pressed',false);$('comparison').setAttribute('aria-pressed',false);
+  $('analysisBtn').setAttribute('aria-pressed',false);$('futureBtn').setAttribute('aria-pressed',true);
+  $('leftTag').textContent='2026—2028 增长情景';$('period').textContent='2026 — 2028';
+  $('credit').textContent='建成区时序 © DLR · WSF Tracker · CC BY 4.0｜2026 基期';
+  document.querySelector('.maplegend').hidden=true;
+  panels.forEach(p=>{p.marks.setOpacity(.58);p.map.updateSize();});
+  render();fit();
 }
 function renderAnalysis(){
   if(!analysisMode||!analysis)return;
@@ -142,6 +169,44 @@ function renderAnalysis(){
   const points=item.history.map(([,cover],i)=>`${20+i*90},${112-cover*100}`).join(' ');
   const labels=item.history.map(([year,cover])=>`<span>${year}<b>${(cover*100).toFixed(1)}%</b></span>`).join('');
   $('gridHistory').innerHTML=`<h3>网格 ${selected}</h3><p>已识别聚居地占整格比例</p><svg viewBox="0 0 310 125" role="img" aria-label="1995 至 2010 年聚居地占比变化"><path d="M20 112H290" stroke="#b8c9c1"/><polyline points="${points}" fill="none" stroke="#22745c" stroke-width="3"/>${item.history.map(([,cover],i)=>`<circle cx="${20+i*90}" cy="${112-cover*100}" r="4" fill="#22745c"/>`).join('')}</svg><div class="historyLabels">${labels}</div><p>本格预测 ${item.pred[model].toFixed(4)} km² · 观测 ${item.obs.toFixed(4)} km² · 误差 ${(item.pred[model]-item.obs).toFixed(4)} km²</p>`;
+}
+function renderCandidates(){
+  $('exportCandidates').disabled=!candidateData;
+  if(!candidateData){$('candidateList').replaceChildren();return;}
+  const commercial=$('candidateMode').value==='commercial';
+  $('candidateList').replaceChildren(...candidateData.candidates.map(row=>{
+    const li=document.createElement('li'),button=document.createElement('button'),title=document.createElement('b'),detail=document.createElement('span'),inspect=document.createElement('button');
+    const poi=candidatePoi.get(row.id);
+    title.textContent=`#${row.rank} · 网格 ${row.id}`;
+    detail.textContent=`预计新增 ${row.pred_km2.toFixed(3)} km² · 2026 建成占比 ${(row.cover_2026*100).toFixed(1)}%`;
+    button.append(title,detail);button.onclick=()=>select(row.id,true);li.append(button);
+    const evidence=document.createElement('span');evidence.className='candidateEvidence';
+    evidence.textContent=poi?(commercial?`现状美食 ${poi.counts['美食']}、购物 ${poi.counts['购物']} 条`:`现状学校 ${poi.counts['学校']}、医院 ${poi.counts['医院']} 条`):'尚未核查现状 POI';
+    inspect.textContent=poi?'重新查询本格 POI':'查询本格现状 POI';inspect.className='candidateInspect';
+    inspect.onclick=async()=>{
+      inspect.disabled=true;inspect.textContent='查询中…';
+      try{const result=await fetchJson(`/api/future-poi?id=${encodeURIComponent(row.id)}`);candidatePoi.set(row.id,result);$('candidateMsg').textContent=`网格 ${row.id} 现状 POI 查询于 ${result.retrieved_at}；结果为检索匹配数。`;renderFuture();}
+      catch(error){$('candidateMsg').textContent=error.message;inspect.disabled=false;inspect.textContent='重试本格 POI 查询';}
+    };
+    li.append(evidence,inspect);return li;
+  }));
+}
+function renderFuture(){
+  if(!futureMode||!futureData)return;
+  const metrics=futureData.validation;
+  $('futureValidation').replaceChildren(...[
+    ['留出验证 MAE',`${metrics.mae_km2} km²/格`],['前 20 热点命中',`${metrics.top20_hits} / 20`],
+    ['简单趋势基线 MAE',`${metrics.baseline_mae_km2} km²/格`],['预测年份','2026—2028']
+  ].map(([label,value])=>{const div=document.createElement('div'),name=document.createElement('span'),number=document.createElement('b');name.textContent=label;number.textContent=value;div.append(name,number);return div;}));
+  $('futureTopList').replaceChildren(...futureData.rows.slice(0,10).map(row=>{
+    const li=document.createElement('li'),button=document.createElement('button'),name=document.createElement('b'),value=document.createElement('span');
+    name.textContent=`#${row.rank} · 网格 ${row.id}`;value.textContent=`预计新增 ${row.pred_km2.toFixed(3)} km²`;
+    button.append(name,value);button.onclick=()=>select(row.id,true);li.append(button);return li;
+  }));
+  const row=futureIndex.get(selected),poi=candidatePoi.get(selected);
+  $('futureSelected').textContent=row?`网格 ${row.id}｜2026 年已建成占比 ${(row.cover_2026*100).toFixed(1)}%｜预计 2026—2028 年新增 ${row.pred_km2.toFixed(3)} km²${poi?`｜1.5 公里现状美食 ${poi.counts['美食']}、购物 ${poi.counts['购物']}、学校 ${poi.counts['学校']}、医院 ${poi.counts['医院']} 条`:''}`:
+    '点击地图或名单中的网格查看预测。';
+  renderCandidates();
 }
 function cell(tr,text){tr.insertCell().textContent=text;}
 function render(){
@@ -182,6 +247,7 @@ function render(){
   $('scope').textContent=box?'当前范围 · 框选':'当前范围 · 全区';
   panels.forEach(p=>p.marks.changed());
   renderAnalysis();
+  renderFuture();
 }
 function activate(payload){
   const features=format.readFeatures(payload.grid,projection);
@@ -190,11 +256,15 @@ function activate(payload){
   resetOverlays();
   source.clear();indexed.clear();selection.clear();box=null;selected=null;arm(false);
   facilitySource.clear();facilityChecks.length=0;renderFacilityComparison();
+  candidateData=null;candidatePoi.clear();futureIndex.clear();futureStyles.clear();$('candidateMsg').textContent='';
   for(const f of features){
     const r=rows.get(f.get('grid_id'));indexed.set(r.id,{...r,center:getCenter(f.getGeometry().getExtent())});
   }
-  source.addFeatures(features);data=payload;analysis=payload.name==='武汉中心城区'?originalAnalysis:null;
+  source.addFeatures(features);data=payload;analysis=payload===originalData?originalAnalysis:null;
+  futureData=payload===originalData?originalFuture:null;
+  if(futureData){for(const row of futureData.rows)futureIndex.set(row.id,row);}
   $('analysisBtn').hidden=!analysis;
+  $('futureBtn').hidden=!futureData;
   $('explore').hidden=!analysis;$('facilities').hidden=!analysis;
   panels.forEach(p=>{p.places.setVisible(Boolean(analysis));p.facilities.setVisible(Boolean(analysis));});
   $('region').textContent=payload.name;$('period').textContent=(payload.cutoff+1)+' — '+(payload.cutoff+5);
@@ -211,13 +281,15 @@ function activate(payload){
   $('baseMode').querySelector('[value="local"]').disabled=!image;
   $('showHistory').disabled=!image;
   $('baseMode').value='street';$('showHistory').checked=false;updateBase();
-  $('credit').textContent=backdrop?'聚居地底图（截至 '+backdrop.year+' 年） © DLR · WSF Evolution · CC BY 4.0':'区域数据 · '+payload.name;
+  historicalCredit=backdrop?'聚居地底图（截至 '+backdrop.year+' 年） © DLR · WSF Evolution · CC BY 4.0':'区域数据 · '+payload.name;
+  $('credit').textContent=historicalCredit;
   $('limit').value='10';setCompare(false);fit();
 }
 $('limit').onchange=()=>{selected=null;render();};
 $('sort').onchange=()=>{selected=null;render();};
 $('prediction').onclick=()=>setCompare(false);$('comparison').onclick=()=>setCompare(true);
 $('analysisBtn').onclick=showAnalysis;
+$('futureBtn').onclick=showFuture;
 $('metric').onchange=()=>{fillCache.clear();render();};
 $('analysisModel').onchange=()=>{fillCache.clear();render();if($('facilityDlg').open)populateFacilityGrid();};
 $('gridOpacity').oninput=()=>{$('gridOpacityValue').textContent=$('gridOpacity').value+'%';if(analysisMode)panels.forEach(p=>p.marks.setOpacity(Number($('gridOpacity').value)/100));};
@@ -356,8 +428,25 @@ $('exportFacilities').onclick=()=>{
   const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download='武汉-增长网格与现状设施核查.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),500);
 };
+$('candidateMode').onchange=renderCandidates;
+$('generateCandidates').onclick=async()=>{
+  $('generateCandidates').disabled=true;$('candidateMsg').textContent='正在筛选相互分散的高增长网格…';
+  try{
+    candidateData=await fetchJson('/api/future-opportunities');
+    $('candidateMsg').textContent=`筛出 ${candidateData.candidates.length} 个调查区。点击单格查询现状 POI；查询次数受百度 AK 配额限制。`;
+    renderFuture();
+  }catch(error){$('candidateMsg').textContent=error.message;}
+  finally{$('generateCandidates').disabled=false;}
+};
+$('exportCandidates').onclick=()=>{
+  if(!candidateData)return;
+  const lines=['grid_id,growth_rank,pred_2026_2028_km2,cover_2026,recent_growth_km2,food_matches,shopping_matches,school_matches,hospital_matches,poi_retrieved_at',
+    ...candidateData.candidates.map(row=>{const poi=candidatePoi.get(row.id);return [row.id,row.rank,row.pred_km2,row.cover_2026,row.recent_growth_km2,poi?.counts['美食']??'',poi?.counts['购物']??'',poi?.counts['学校']??'',poi?.counts['医院']??'',poi?.retrieved_at??''].join(',');})];
+  const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='武汉-未来增长与配套候选区.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-let originalData,originalAnalysis;
+let originalData,originalAnalysis,originalFuture;
 $('restore').onclick=()=>{activate(originalData);$('runMsg').textContent='';$('dataDlg').close();};
 $('run').onclick=async()=>{
   const file=$('bundle').files[0];
@@ -369,8 +458,8 @@ $('run').onclick=async()=>{
   }catch(e){$('runMsg').textContent=e.message;}finally{$('run').disabled=false;$('restore').disabled=false;}
 };
 try{
-  const [result,analytics]=await Promise.all([fetchJson('./wuhan.json'),fetchJson('./wuhan-analysis.json')]);
-  originalData=result;originalAnalysis=analytics;activate(originalData);
+  const [result,analytics,future]=await Promise.all([fetchJson('./wuhan.json'),fetchJson('./wuhan-analysis.json'),fetchJson('./wuhan-future.json').catch(()=>null)]);
+  originalData=result;originalAnalysis=analytics;originalFuture=future;activate(originalData);
 }catch(e){$('error').textContent=e.message;$('error').hidden=false;}
 try{
   const health=await fetchJson('/api/health');

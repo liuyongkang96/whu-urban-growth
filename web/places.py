@@ -13,6 +13,7 @@ CATEGORIES = {"景点", "博物馆", "公园", "美食", "购物", "咖啡"}
 FACILITIES = {"学校", "医院", "公园"}
 ACTIVITY_AREAS = ("江汉路步行街", "楚河汉街", "光谷广场")
 CACHE = {}
+COUNT_CACHE = {}
 ANCILLARY_TERMS = ("停车场", "食堂", "宿舍", "学生公寓", "教学楼", "家属区")
 
 
@@ -127,6 +128,35 @@ def nearby_facilities(lon, lat, radius):
             "source": "百度地图周边地点检索", "retrieved_at": time.strftime("%Y-%m-%d %H:%M:%S")}
     CACHE[cache_key] = (time.time(), data)
     return data
+
+
+def nearby_count(lon, lat, category, radius):
+    """Bounded current POI indicator for one forecast candidate."""
+    if category not in {"美食", "购物", "学校", "医院"} or radius != 1500:
+        raise ValueError("POI 检索参数无效")
+    if not (113.5 <= lon <= 115.2 and 29.9 <= lat <= 31.4):
+        raise ValueError("候选网格不在武汉范围")
+    key = api_key()
+    if not key:
+        raise RuntimeError("尚未配置百度地点检索 AK")
+    cache_key = (round(lon, 5), round(lat, 5), category, radius)
+    if cache_key in COUNT_CACHE and time.time()-COUNT_CACHE[cache_key][0] < 900:
+        return COUNT_CACHE[cache_key][1]
+    params = urllib.parse.urlencode({"query": category, "location": f"{lat},{lon}",
+        "coord_type": 1, "radius": radius, "radius_limit": "true", "page_size": 20,
+        "page_num": 0, "output": "json", "ak": key})
+    request = urllib.request.Request("https://api.map.baidu.com/place/v3/around?"+params,
+                                     headers={"User-Agent": "WHU-Urban-Growth-Course-Project/1.0"})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        result = json.load(response)
+    if result.get("status") != 0:
+        raise RuntimeError(f"百度地点服务返回状态 {result.get('status')}: {result.get('message', '')}")
+    if category in {"学校", "医院"}:
+        count = sum(not is_ancillary_place(item.get("name") or "") for item in result.get("results", []))
+    else:
+        count = int(result.get("total", 0))
+    COUNT_CACHE[cache_key] = (time.time(), count)
+    return count
 
 
 def compare_activity_areas():

@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse,parse_qs
 ROOT=Path(__file__).resolve().parent
 from places import api_key,search_places,nearby_facilities,compare_activity_areas
+from opportunities import build_opportunities,inspect_candidate
 worker=threading.Lock()
 
 class Handler(SimpleHTTPRequestHandler):
@@ -26,8 +27,22 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path=="/api/health":
             return self.reply(200,{"service":"whu-urban-growth","ak_configured":bool(api_key()),
                 "forecast_available":all(importlib.util.find_spec(name) for name in ("numpy","scipy","sklearn","PIL"))})
-        if parsed.path in ("/api/places","/api/facilities","/api/activity") and not api_key():
+        if parsed.path in ("/api/places","/api/facilities","/api/activity","/api/future-poi") and not api_key():
             return self.reply(503,{"error":"未配置百度地图 AK。请在 web/.env.local 中设置 BAIDU_MAP_AK。"})
+        if parsed.path=="/api/future-opportunities":
+            try:
+                result=build_opportunities()
+            except Exception:
+                return self.reply(503,{"error":"未来候选区数据暂不可用"})
+            return self.reply(200,result)
+        if parsed.path=="/api/future-poi":
+            try:
+                result=inspect_candidate(parse_qs(parsed.query).get("id",[""])[0])
+            except ValueError as exc:
+                return self.reply(400,{"error":str(exc)})
+            except Exception:
+                return self.reply(503,{"error":"现状 POI 暂不可用，可能是 AK 配额或网络限制。候选区预测仍可查看。"})
+            return self.reply(200,result)
         if parsed.path=="/api/places":
             args=parse_qs(parsed.query)
             try:

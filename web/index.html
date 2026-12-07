@@ -3,9 +3,9 @@
 <body>
 <header><div class="brand"><i aria-hidden="true">◈</i>武汉城市扩张<span>地理信息服务工作台</span></div><nav><button id="explore">武汉去哪儿</button><button id="facilities">设施选址核查</button><button id="layers">图层管理</button><button id="connect">数据接入</button></nav></header>
 <main>
-<section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">热点预测</button><button id="comparison" aria-pressed="false">观测对照</button><button id="analysisBtn" aria-pressed="false">空间分析</button></div></section>
+<section class="heading"><div class="forecast-context"><div><span>预测区域</span><h1 id="region">—</h1></div><div><span>预测期</span><strong id="period">—</strong></div></div><div class="segments"><button id="prediction" aria-pressed="true">历史回测</button><button id="comparison" aria-pressed="false">观测对照</button><button id="analysisBtn" aria-pressed="false">空间分析</button><button id="futureBtn" aria-pressed="false">未来情景</button></div></section>
 <div class="layout">
-<section class="atlas"><div id="maps"><div class="mapcell"><div class="map" id="map"></div><b class="maptag"><i></i>预测热点</b></div><div id="right" class="mapcell" hidden><div class="map" id="compare"></div><b class="maptag actual"><i></i>观测热点</b></div></div>
+<section class="atlas"><div id="maps"><div class="mapcell"><div class="map" id="map"></div><b class="maptag"><i></i><span id="leftTag">预测热点</span></b></div><div id="right" class="mapcell" hidden><div class="map" id="compare"></div><b class="maptag actual"><i></i>观测热点</b></div></div>
 <div class="maplegend"><strong>图例</strong><span><i class="legendpred"></i>预测热点网格</span><span><i class="legendactual"></i>观测热点网格</span><small id="baseStatus">OpenStreetMap 街道底图（需联网）</small></div>
 <div class="maptools"><button id="box" aria-pressed="false">框选</button><button id="clear" hidden>清除选区</button><button id="fit">全域</button></div>
 <div class="zoom"><button aria-label="放大" id="plus">＋</button><button aria-label="缩小" id="minus">−</button></div></section>
@@ -23,7 +23,15 @@
 <section id="review"><h3>漏报增长网格核查</h3><p>找出实际增长明显、但模型预测偏低的网格。点击清单可在地图中定位，适合回看模型遗漏在哪里。</p>
 <div class="reviewFilters"><label>实际新增至少 km²<input id="minObserved" type="number" min="0" max="1" step="0.05" value="0.20"></label><label>低估至少 km²<input id="minMiss" type="number" min="0" max="1" step="0.05" value="0.10"></label></div>
 <div class="reviewHead"><strong id="reviewCount">—</strong><button id="exportReview">导出核查清单</button></div><ol id="reviewList"></ol></section>
-<div id="gridHistory">点击地图上的网格查看历史曲线。</div><button id="inspectSelected" class="solid" disabled>核查选中网格的现有设施</button></div></aside></div>
+<div id="gridHistory">点击地图上的网格查看历史曲线。</div><button id="inspectSelected" class="solid" disabled>核查选中网格的现有设施</button></div>
+<div id="futurePane" hidden><h2>2026—2028 增长情景</h2><p>基于 DLR 近年建成区变化预测各公里网格未来两年新增面积。它预测的是建成区增长，不是商场开工位置。</p>
+<div id="futureValidation"></div><h3>预计增长前 10 格</h3><ol id="futureTopList"></ol>
+<div id="futureSelected">点击地图或名单中的网格查看预测。</div>
+<section class="futureCandidates"><h3>增长区商业与公服调查</h3><p>从预计增长较高且彼此相隔至少 2 公里的网格中选 8 格。逐格查询 1.5 公里内现有地点，以判断哪些地方值得进一步调查商业或公共服务需求；现状 POI 数不能直接预测新商圈开业。</p>
+<button id="generateCandidates" class="solid">生成候选区域</button><p id="candidateMsg" role="status"></p>
+<label>调查方向<select id="candidateMode"><option value="commercial">新增商业服务</option><option value="public">学校与医疗配套</option></select></label>
+<ol id="candidateList"></ol><button id="exportCandidates" disabled>导出候选清单 CSV</button></section>
+<p class="muted">模型在 2024→2026 年的留出验证表现见上方。预测只供课程研究和现场核查，不表示建设审批或实际开工概率。</p></div></aside></div>
 <footer><span id="credit"></span><span id="scope"></span></footer><p role="alert" id="error" hidden></p>
 </main>
 <dialog id="layerDlg"><div class="dialogtitle"><h2>地图图层</h2><button class="close">关闭</button></div>
